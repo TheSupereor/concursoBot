@@ -71,20 +71,19 @@ const phase = (name) => {
   return [{ faseEvento: name, eventos }];
 };
 
-const DETAILS = {
-  GENERICA_SMOKE_SP_26: () => ({
-    periodoInscricao: `de 01/12/2026 a ${brDate(30)}`,
-    eventoCargos: [],
-  }),
-  ENCERRADO_SMOKE_SP_26: () => ({
-    periodoInscricao: `de 01/11/2026 a ${brDate(-1)}`,
-    eventoCargos: [{ area: 'Cargo 1: Analista de Sistemas' }],
-  }),
-  CAMARA_SMOKE_MG_26: () => ({
-    periodoInscricao: `de 01/12/2026 a ${brDate(20)}`,
-    eventoCargos: [{ area: 'Cargo 1: Analista de Sistemas' }],
-  }),
-};
+// Registration period and roles per competition, built on each request so the dates stay
+// relative to today. A Map, not an object: a name taken from the request URL must never reach
+// a prototype property.
+const DETAILS = new Map([
+  ['GENERICA_SMOKE_SP_26', { closesIn: 30, roles: [] }],
+  ['ENCERRADO_SMOKE_SP_26', { closesIn: -1, roles: ['Analista de Sistemas'] }],
+  ['CAMARA_SMOKE_MG_26', { closesIn: 20, roles: ['Analista de Sistemas'] }],
+]);
+
+const eventDetail = ({ closesIn, roles }) => ({
+  periodoInscricao: `de 01/11/2026 a ${brDate(closesIn)}`,
+  eventoCargos: roles.map((role, i) => ({ area: `Cargo ${i + 1}: ${role}` })),
+});
 
 const sourceApi = http.createServer((req, res) => {
   sourceRequests.push({ path: req.url, userAgent: req.headers['user-agent'] });
@@ -102,7 +101,8 @@ const sourceApi = http.createServer((req, res) => {
     /^\/cebraspe\/eventos\/tipo\/concursos\/fase\/([a-z-]+)$/.exec(req.url);
   if (listing) return json(phase(listing[1]));
   const detail = /^\/cebraspe\/eventos\/(\w+)$/.exec(req.url);
-  if (detail && DETAILS[detail[1]]) return json(DETAILS[detail[1]]());
+  const known = detail ? DETAILS.get(detail[1]) : undefined;
+  if (known) return json(eventDetail(known));
   res.statusCode = 404;
   res.end();
 });
