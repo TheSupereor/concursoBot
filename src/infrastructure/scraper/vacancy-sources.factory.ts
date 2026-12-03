@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { IVacancySource } from '../../application/ports/vacancy-source.port';
 import { AppConfig, SelecaoOrganizer } from '../../shared/config/app.config';
+import { AOCP_SOURCE_ID, AocpSource } from './aocp.source';
 import { CEBRASPE_SOURCE_ID, CebraspeSource } from './cebraspe.source';
 import { CESGRANRIO_SOURCE_ID, CesgranrioSource } from './cesgranrio.source';
 import { RobotsPolicy } from './robots-policy';
@@ -64,6 +65,21 @@ function createCesgranrioSource(config: AppConfig): IVacancySource {
   );
 }
 
+function createAocpSource(config: AppConfig): IVacancySource {
+  const { userAgent } = config.scraper;
+  const { siteUrl, requestDelayMs } = config.scraper.aocp;
+
+  return new AocpSource(
+    {
+      siteUrl,
+      userAgent,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      delayMs: requestDelayMs,
+    },
+    createRobotsPolicy(new URL(siteUrl).origin, userAgent),
+  );
+}
+
 function createSelecaoSource(
   config: AppConfig,
   organizer: SelecaoOrganizer,
@@ -92,6 +108,8 @@ export function createVacancySources(config: AppConfig): IVacancySource[] {
         return createCebraspeSource(config);
       case CESGRANRIO_SOURCE_ID:
         return createCesgranrioSource(config);
+      case AOCP_SOURCE_ID:
+        return createAocpSource(config);
       case SELECON_SOURCE_ID:
       case IBFC_SOURCE_ID:
         return createSelecaoSource(config, id);

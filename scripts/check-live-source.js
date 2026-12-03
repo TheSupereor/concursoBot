@@ -34,6 +34,10 @@ const config = (enabledSources) => ({
       apiUrl: 'https://www.cesgranrio.org.br/wp-json/wp/v2/concurso',
       maxAgeDays: 30,
     },
+    aocp: {
+      siteUrl: 'https://www.institutoaocp.org.br',
+      requestDelayMs: 1000,
+    },
     selecao: {
       baseUrls: {
         selecon: [
@@ -115,6 +119,29 @@ CHECKS.cesgranrio = (vacancies) => [
     'every reported region is valid',
     ratio(vacancies, (v) => v.region === null || isRegion(v.region)) === 1,
     ratio(vacancies, (v) => v.region === null || isRegion(v.region)),
+  ],
+];
+// Instituto AOCP's API is undocumented; the adapter validates every answer and throws on a change.
+CHECKS.aocp = (vacancies) => [
+  ['the API answered in the known format', true, `${vacancies.length}`],
+  [
+    'every competition links to its page',
+    ratio(vacancies, (v) =>
+      /^https:\/\/www\.institutoaocp\.org\.br\/concursos\/\d+$/.test(v.url),
+    ) === 1,
+    ratio(vacancies, (v) =>
+      /^https:\/\/www\.institutoaocp\.org\.br\/concursos\/\d+$/.test(v.url),
+    ),
+  ],
+  [
+    'every reported region is valid',
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)) === 1,
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)),
+  ],
+  [
+    'most competitions have a registration deadline',
+    ratio(vacancies, (v) => v.deadline !== null) >= 0.5,
+    ratio(vacancies, (v) => v.deadline !== null),
   ],
 ];
 CHECKS.selecon = selecaoChecks(
