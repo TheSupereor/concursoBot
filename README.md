@@ -56,6 +56,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ### What changed recently
 
+- **Shadow-mode coverage report**: `npm run sources:coverage` counts the new competitions each source finds per week, from the `vacancies` table, and checks them against the closed-beta bar (at least 5 a week on average over 4 weeks). The first run's backlog of already-open competitions is left out. See [Measuring coverage in shadow mode](#measuring-coverage-in-shadow-mode).
 - **New source: IBADE**, read from the `/edital` page of its competition portal (`portal.ibade.selecao.site`). Only the "abertos" tab (open for registration) is read; the ongoing, finished, future and suspended tabs are ignored. Each card gives the process type and number, the organization and the notice link. The deadline is published only in the notice PDF, so it stays unknown, and the state is read only from a code suffix ("CREF22/ES") or "Estado de ...". This completes the list of organizers planned in ADR 0015.
 - **New source: Instituto Consulplan**, read from its single `/Concursos` page (the site's `/api/` is disallowed in `robots.txt` and never touched). Only the "Inscrições abertas / Novos" section is read; the ongoing and finished sections on the same page are ignored. The state comes from the "/UF" suffix of the organization ("Câmara Municipal de Unaí/MG"). No deadline, role or salary is published, so a competition is announced when it first appears in that section.
 - **New source: Instituto AOCP**, read from the JSON API behind its website (`/api/concursos`, the "just announced" and "open for registration" lists). The API's status flag is stale (it listed a competition closed in 2020 as open), so whether registration is open comes from the registration deadline, which ingestion already checks; suspended competitions are skipped. The state comes from the organization's name ("... de Goiás - GO", "Polícia Militar de Pernambuco"). Roles, salary and openings exist in the API but are always empty, so they stay unknown.
@@ -85,6 +86,21 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 ## Data sources and fair use
 
 Competitions come from the exam organizers that run them, today Cebraspe, Selecon, IBFC, Cesgranrio, Instituto AOCP, Instituto Consulplan and IBADE. A source is added only when its `robots.txt` allows the path, it accepts the bot's identifying User-Agent and its terms of use do not forbid automated reading ([ADR 0016](docs/adr/0016-terms-of-use-gate.md)); blocks are never worked around. The reader identifies itself, limits its request rate and reads only listing metadata, and every alert links back to the organizer. Nothing is read in production unless an operator enables it with `SCRAPER_ENABLED_SOURCES`.
+
+### Measuring coverage in shadow mode
+
+Before the closed beta (M2), the sources run for 4 weeks with no active subscriber, to see how many new competitions they find. The bar: every source passing the weekly live check, and at least 5 new competitions a week on average over those 4 weeks.
+
+1. Keep the app running for the whole period with every source enabled. In development mode (as `docker compose up` runs it) every source is on by default; in production set `SCRAPER_ENABLED_SOURCES=cebraspe,selecon,ibfc,cesgranrio,aocp,consulplan,ibade`. Nobody needs to subscribe: competitions are recorded whether or not someone gets the alert.
+2. Once a week, point the `DB_*` variables at that database and run:
+
+   ```bash
+   npm run sources:coverage
+   ```
+
+   It prints one row per week (counted from the first competition recorded) and one column per source, the average so far, the sources that found nothing new, and the verdict: `MEASURING`, `MET` or `MISSED`. Everything the first run recorded was already open and is not counted as new. If the database holds older data, set the start explicitly with `npm run sources:coverage -- --since=2026-12-07`.
+
+3. Check that the weekly "Scraper health" workflow passed for every source.
 
 ## Known limitations
 
