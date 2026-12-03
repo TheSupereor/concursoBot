@@ -5,6 +5,7 @@ import { AOCP_SOURCE_ID, AocpSource } from './aocp.source';
 import { CEBRASPE_SOURCE_ID, CebraspeSource } from './cebraspe.source';
 import { CESGRANRIO_SOURCE_ID, CesgranrioSource } from './cesgranrio.source';
 import { CONSULPLAN_SOURCE_ID, ConsulplanSource } from './consulplan.source';
+import { IBADE_SOURCE_ID, IbadeSource } from './ibade.source';
 import { RobotsPolicy } from './robots-policy';
 import {
   IBFC_SOURCE_ID,
@@ -91,6 +92,16 @@ function createConsulplanSource(config: AppConfig): IVacancySource {
   );
 }
 
+function createIbadeSource(config: AppConfig): IVacancySource {
+  const { userAgent } = config.scraper;
+  const { portalUrl } = config.scraper.ibade;
+
+  return new IbadeSource(
+    { portalUrl, userAgent, timeoutMs: REQUEST_TIMEOUT_MS },
+    createRobotsPolicy(new URL(portalUrl).origin, userAgent),
+  );
+}
+
 function createSelecaoSource(
   config: AppConfig,
   organizer: SelecaoOrganizer,
@@ -123,6 +134,8 @@ export function createVacancySources(config: AppConfig): IVacancySource[] {
         return createAocpSource(config);
       case CONSULPLAN_SOURCE_ID:
         return createConsulplanSource(config);
+      case IBADE_SOURCE_ID:
+        return createIbadeSource(config);
       case SELECON_SOURCE_ID:
       case IBFC_SOURCE_ID:
         return createSelecaoSource(config, id);

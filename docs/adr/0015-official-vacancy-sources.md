@@ -128,6 +128,9 @@ because most of these organizers publish neither.
    ~~Instituto Consulplan~~ Done: source id `consulplan`, on the `/Concursos` page (never `/api/`,
    which `robots.txt` disallows). Only the "Inscrições abertas / Novos" section is read; the state
    comes from the "/UF" suffix. No deadline is published.
+   ~~IBADE~~ Done: source id `ibade`, on the `/edital` page of its portal; only the "abertos" tab is
+   read. The deadline exists only in the notice PDF and stays unknown. With it, every organizer that
+   passed the terms-of-use gate is a source; the next step is the shadow-mode measurement.
 2. When the DOU portal is back: the project owner creates an INLABS account and reads its terms of use;
    then measure on a few weeks of real XML what share of notices open competitions and what rules extract.
 3. Implement the DOU source behind a flag, with a fixture-based parser and a catch-up by date.

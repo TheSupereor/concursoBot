@@ -118,6 +118,7 @@ describe('scraper configuration', () => {
         'cesgranrio',
         'aocp',
         'consulplan',
+        'ibade',
       ],
       intervalMinutes: 60,
       runOnStart: false,
@@ -137,6 +138,7 @@ describe('scraper configuration', () => {
         requestDelayMs: 1000,
       },
       consulplan: { siteUrl: 'https://www.institutoconsulplan.org.br' },
+      ibade: { portalUrl: 'https://portal.ibade.selecao.site' },
       selecao: {
         baseUrls: {
           selecon: [
@@ -181,6 +183,13 @@ describe('scraper configuration', () => {
       loadConfig({ ...base(), CONSULPLAN_SITE_URL: 'http://localhost:9992' })
         .scraper.consulplan,
     ).toEqual({ siteUrl: 'http://localhost:9992' });
+  });
+
+  it('reads the IBADE portal', () => {
+    expect(
+      loadConfig({ ...base(), IBADE_PORTAL_URL: 'http://localhost:9991' })
+        .scraper.ibade,
+    ).toEqual({ portalUrl: 'http://localhost:9991' });
   });
 
   it('reads the selecao.net.br hosts of each organizer and the pause', () => {
