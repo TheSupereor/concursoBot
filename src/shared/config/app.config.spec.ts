@@ -111,7 +111,7 @@ describe('scraper configuration', () => {
 
   it('enables every source and polite defaults in development', () => {
     expect(loadConfig(base()).scraper).toEqual({
-      enabledSources: ['cebraspe'],
+      enabledSources: ['cebraspe', 'selecon', 'ibfc'],
       intervalMinutes: 60,
       runOnStart: false,
       userAgent:
@@ -121,6 +121,33 @@ describe('scraper configuration', () => {
         siteUrl: 'https://www.cebraspe.org.br',
         requestDelayMs: 1000,
       },
+      selecao: {
+        baseUrls: {
+          selecon: [
+            'https://selecon.selecao.net.br',
+            'https://selecon-mt.selecao.net.br',
+          ],
+          ibfc: ['https://ibfc.selecao.net.br'],
+        },
+        requestDelayMs: 1000,
+      },
+    });
+  });
+
+  it('reads the selecao.net.br hosts of each organizer and the pause', () => {
+    const config = loadConfig({
+      ...base(),
+      SELECON_BASE_URLS: 'http://localhost:9996 , http://127.0.0.1:9996',
+      IBFC_BASE_URLS: 'http://localhost:9995',
+      SELECAO_REQUEST_DELAY_MS: '0',
+    });
+
+    expect(config.scraper.selecao).toEqual({
+      baseUrls: {
+        selecon: ['http://localhost:9996', 'http://127.0.0.1:9996'],
+        ibfc: ['http://localhost:9995'],
+      },
+      requestDelayMs: 0,
     });
   });
 

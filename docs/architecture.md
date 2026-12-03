@@ -154,6 +154,6 @@ See [ADR 0009](adr/0009-architecture-rules-in-ci.md). The rules live in
 
 ## Known limitations
 
-See the README. In short: listings titled "Vários Cargos" carry no role information, and the only source
-today is a commercial site whose data should not be reused in a paid product without permission
-([ADR 0013](adr/0013-vacancy-source-policy.md)).
+See the README. In short: competitions come from a few exam organizers (Cebraspe, Selecon and IBFC so
+far, [ADR 0015](adr/0015-official-vacancy-sources.md)), so many small municipal competitions are not
+covered, and most organizers publish no salary or state, which are then unknown.

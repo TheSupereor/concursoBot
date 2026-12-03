@@ -112,7 +112,11 @@ because most of these organizers publish neither.
 1. ~~Implement the Cebraspe source~~ Done: source id `cebraspe`, enabled through
    `SCRAPER_ENABLED_SOURCES`, tested against recorded responses and covered by the weekly live check.
    A competition's region comes from the state named in its short name ("PC PE 26" → PE); without
-   one it is national, which also covers federal bodies. Next: see the update above for the other organizers.
+   one it is reported as unknown and reaches every region. Next: see the update above for the other organizers.
+   ~~Selecon and IBFC~~ Done: source ids `selecon` (its RJ and Mato Grosso hosts) and `ibfc`, one HTML
+   adapter for the `selecao.net.br` platform. The list gives only the title and registration dates, so
+   the state comes from the title (a code such as "- RJ -", or "Estado de Pernambuco") and is unknown
+   otherwise; salary and openings are always unknown.
 2. When the DOU portal is back: the project owner creates an INLABS account and reads its terms of use;
    then measure on a few weeks of real XML what share of notices open competitions and what rules extract.
 3. Implement the DOU source behind a flag, with a fixture-based parser and a catch-up by date.

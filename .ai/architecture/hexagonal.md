@@ -62,7 +62,7 @@ Adapters que implementam as ports do domínio.
 - `TelegramBotUpdate.ts` — Entry point (comandos do bot). Lê inputs do usuário, delega para use cases.
 - `WebhookController.ts` — Entry point HTTP. Recebe webhooks do Stripe, delega para use cases.
 - `VacancyConsumer.ts` — Entry point RabbitMQ. Consome fila `concursos.new`, executa NotifySubscriberUseCase.
-- `VacancyIngestionScheduler` — Cron job. Lê as fontes de vagas (`IVacancySource`, hoje só a Cebraspe) e executa `IngestVacanciesUseCase`.
+- `VacancyIngestionScheduler` — Cron job. Lê as fontes de vagas (`IVacancySource`, hoje Cebraspe, Selecon e IBFC) e executa `IngestVacanciesUseCase`.
 
 ## Registro de DI (app.module.ts)
 
