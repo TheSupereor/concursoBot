@@ -28,7 +28,7 @@ export class MysqlVacancyRepository implements IVacancyRepository {
         organization: vacancy.details.organization ?? null,
         areas: vacancy.areas.join(','),
         region: vacancy.region,
-        salary: vacancy.salary.value,
+        salary: vacancy.salary?.value ?? null,
         deadline: vacancy.details.deadline
           ? vacancy.details.deadline.toISOString().slice(0, 10)
           : null,

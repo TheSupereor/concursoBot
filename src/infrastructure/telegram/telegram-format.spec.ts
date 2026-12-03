@@ -1,6 +1,10 @@
 import { Vacancy, VacancyDetails } from '../../domain/entities/vacancy';
 import { Salary } from '../../domain/value-objects/salary';
-import { escapeHtml, formatVacancyAlert } from './telegram-format';
+import {
+  escapeHtml,
+  formatSourcesMessage,
+  formatVacancyAlert,
+} from './telegram-format';
 
 describe('escapeHtml', () => {
   it('escapes the characters Telegram HTML treats as markup', () => {
@@ -17,7 +21,8 @@ describe('escapeHtml', () => {
 interface Options {
   job?: string;
   areas?: string[];
-  salary?: number;
+  salary?: number | null;
+  region?: string | null;
   details?: VacancyDetails;
 }
 
@@ -25,9 +30,17 @@ const vacancy = ({
   job = 'Analista <script>alert(1)</script> & Dev_Ops *Sr* [x]',
   areas = ['TI'],
   salary = 8500.5,
+  region = 'SP',
   details = {},
 }: Options = {}) =>
-  new Vacancy('v1', job, areas, 'SP', new Salary(salary), details);
+  new Vacancy(
+    'v1',
+    job,
+    areas,
+    region,
+    salary === null ? null : new Salary(salary),
+    details,
+  );
 
 describe('formatVacancyAlert', () => {
   describe('escaping', () => {
@@ -68,11 +81,30 @@ describe('formatVacancyAlert', () => {
       expect(message).toContain('até R$ 8.971,98');
     });
 
-    it('says the salary was not informed instead of showing R$ 0,00', () => {
+    it('says the salary was not informed when the source did not publish one', () => {
+      const message = formatVacancyAlert(vacancy({ salary: null }));
+
+      expect(message).toContain('<b>Salário:</b> não informado');
+      expect(message).not.toContain('R$');
+    });
+
+    it('never shows R$ 0,00, even for a zero recorded before salaries could be unknown', () => {
       const message = formatVacancyAlert(vacancy({ salary: 0 }));
 
-      expect(message).toContain('não informado');
+      expect(message).toContain('<b>Salário:</b> não informado');
       expect(message).not.toContain('R$ 0');
+    });
+
+    it('says when a competition is open in every state', () => {
+      expect(formatVacancyAlert(vacancy({ region: 'BR' }))).toContain(
+        '<b>Região:</b> nacional (todos os estados)',
+      );
+    });
+
+    it('says when the region was not reported', () => {
+      expect(formatVacancyAlert(vacancy({ region: null }))).toContain(
+        '<b>Região:</b> não informada',
+      );
     });
 
     it('shows the last registration day in Brazilian format, without time zone drift', () => {
@@ -122,5 +154,27 @@ describe('formatVacancyAlert', () => {
     it('has no link when the vacancy has no address', () => {
       expect(formatVacancyAlert(vacancy())).not.toContain('<a ');
     });
+  });
+});
+
+describe('formatSourcesMessage', () => {
+  it('lists every enabled organizer by name and says others are not covered yet', () => {
+    const message = formatSourcesMessage(['cebraspe', 'aocp'], {
+      cebraspe: 'Cebraspe',
+      aocp: 'Instituto AOCP',
+    });
+
+    expect(message.split('\n')).toEqual(
+      expect.arrayContaining(['• Cebraspe', '• Instituto AOCP']),
+    );
+    expect(message).toContain('outras bancas');
+  });
+
+  it('falls back to the id for an organizer without a display name', () => {
+    expect(formatSourcesMessage(['nova'], {})).toContain('• nova');
+  });
+
+  it('says plainly when no source is active, so silence is not mistaken for a bug', () => {
+    expect(formatSourcesMessage([], {})).toContain('nenhuma fonte');
   });
 });

@@ -4,8 +4,11 @@ export interface ScrapedVacancy {
   url: string;
   title: string;
   organization: string;
-  /** Federative unit as listed by the source (not validated here). */
-  region: string;
+  /**
+   * Federative unit as listed by the source (not validated here), BR for a competition open in
+   * every state, or null when the source does not say.
+   */
+  region: string | null;
   /** Roles offered, for example "Professor Substituto" or "Vários Cargos". */
   roles: string;
   education: string[];

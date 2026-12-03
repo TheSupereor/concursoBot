@@ -83,15 +83,17 @@ describe('regionFromName', () => {
     ['TJ CE 25 NOTÁRIOS', 'CE'],
     ['SEFAZ/RJ 25 AUDITOR', 'RJ'],
     ['SEMEC PORTO VELHO/RO 26', 'RO'],
-    ['TCU 25 AUFC', 'BR'],
-    ['CÂMARA DOS DEPUTADOS 26 ANALISTA', 'BR'],
+    // No state in the name: federal bodies, but also state bodies that omit it. The API does
+    // not tell them apart, so the region is not reported rather than guessed as nationwide.
+    ['TCU 25 AUFC', null],
+    ['CÂMARA DOS DEPUTADOS 26 ANALISTA', null],
   ])('%s → %s', (name, region) => {
     expect(regionFromName(name)).toBe(region);
   });
 
   it('does not read a state out of accented words ("SAÚDE" is not SA + DE)', () => {
-    expect(regionFromName('PREF. BOA VISTA 25 SAÚDE')).toBe('BR');
-    expect(regionFromName('AGÊNCIA DE TRÂNSITO 26')).toBe('BR');
+    expect(regionFromName('PREF. BOA VISTA 25 SAÚDE')).toBeNull();
+    expect(regionFromName('AGÊNCIA DE TRÂNSITO 26')).toBeNull();
   });
 });
 

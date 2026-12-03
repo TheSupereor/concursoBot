@@ -109,8 +109,18 @@ describe('Entity: Subscriber', () => {
 
   describe('vacancy matching (hasInterest)', () => {
     let subscriber: Subscriber;
-    const vacancy = (area: string, region: string, salary: number) =>
-      new Vacancy('v1', 'Role', area, region, new Salary(salary));
+    const vacancy = (
+      area: string,
+      region: string | null,
+      salary: number | null,
+    ) =>
+      new Vacancy(
+        'v1',
+        'Role',
+        area,
+        region,
+        salary === null ? null : new Salary(salary),
+      );
 
     beforeEach(() => {
       subscriber = new Subscriber('1', true);
@@ -144,6 +154,36 @@ describe('Entity: Subscriber', () => {
 
       expect(subscriber.hasInterest(vacancy('TI', 'AC', 6000))).toBe(true);
       expect(subscriber.hasInterest(vacancy('TI', 'RS', 6000))).toBe(true);
+    });
+
+    it('does not match a competition in another state', () => {
+      subscriber.addPreference(preference('TI', 'SP'));
+
+      expect(subscriber.hasInterest(vacancy('TI', 'RJ', 6000))).toBe(false);
+    });
+
+    it('matches a nationwide competition from any regional preference', () => {
+      subscriber.addPreference(preference('TI', 'SP'));
+
+      expect(subscriber.hasInterest(vacancy('TI', 'BR', 6000))).toBe(true);
+    });
+
+    it('matches a competition whose region was not reported, from any region', () => {
+      subscriber.addPreference(preference('TI', 'SP'));
+
+      expect(subscriber.hasInterest(vacancy('TI', null, 6000))).toBe(true);
+    });
+
+    it('does not rule out a competition whose salary was not published', () => {
+      subscriber.addPreference(preference('TI', 'SP', 10000));
+
+      expect(subscriber.hasInterest(vacancy('TI', 'SP', null))).toBe(true);
+    });
+
+    it('still requires the area when region and salary are unknown', () => {
+      subscriber.addPreference(preference('SAUDE', 'SP', 10000));
+
+      expect(subscriber.hasInterest(vacancy('TI', null, null))).toBe(false);
     });
 
     it('matches any area for a QUALQUER preference', () => {

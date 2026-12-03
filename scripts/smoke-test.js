@@ -192,6 +192,16 @@ const mysql = (db, q) =>
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
   ).trim();
 const sql = (q) => mysql(SMOKE_DB, q);
+// The fake Telegram records a message before the app marks its log SENT, so wait for the status
+// instead of reading it once.
+const waitForSent = (vacancyId) =>
+  waitFor(`notification log SENT for ${vacancyId}`, () => {
+    return (
+      sql(
+        `select status from notification_logs where vacancyId='${vacancyId}'`,
+      ) === 'SENT'
+    );
+  });
 
 // A container reported healthy can still refuse its first connections for a few seconds (MySQL
 // restarts once while initializing); retry the first contact instead of failing the run.
@@ -372,12 +382,7 @@ const retry = async (attempt, ms = 60000) => {
         '<a href="https://example.test/noticias/edital?id=1&amp;ref=smoke">Ver edital</a>',
       ),
     );
-    assert.strictEqual(
-      sql(
-        "select status from notification_logs where vacancyId='vaga-smoke-1'",
-      ),
-      'SENT',
-    );
+    await waitForSent('vaga-smoke-1');
     console.log(
       '5. vacancy from RabbitMQ delivered as escaped HTML; notification log = SENT',
     );
@@ -426,12 +431,7 @@ const retry = async (attempt, ms = 60000) => {
       elapsed >= 5500,
       `delivered too early (${elapsed}ms): retry queues were skipped`,
     );
-    assert.strictEqual(
-      sql(
-        "select status from notification_logs where vacancyId='vaga-retry-1'",
-      ),
-      'SENT',
-    );
+    await waitForSent('vaga-retry-1');
     assert.strictEqual(sent.filter((m) => /Retry test/.test(m.text)).length, 1);
     assert.strictEqual(
       (await ch.checkQueue('concursos.dlq')).messageCount,
@@ -551,5 +551,8 @@ const retry = async (attempt, ms = 60000) => {
     } catch {
       /* best effort */
     }
+    // After a failure the RabbitMQ connection is still open and would keep the process alive
+    // until the CI job times out; exit with the result instead.
+    process.exit(process.exitCode ?? 0);
   }
 })();

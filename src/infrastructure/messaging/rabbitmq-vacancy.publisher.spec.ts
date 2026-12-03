@@ -41,7 +41,7 @@ describe('RabbitMqVacancyPublisher', () => {
     const emit = jest.fn().mockReturnValue(EMPTY);
 
     await new RabbitMqVacancyPublisher(clientWith(emit)).publish(
-      new Vacancy('bare', 'Role', 'OUTROS', 'MG', new Salary(0)),
+      new Vacancy('bare', 'Role', 'OUTROS', null, null),
     );
 
     const [, message] = emit.mock.calls[0] as [string, Record<string, unknown>];
@@ -49,8 +49,9 @@ describe('RabbitMqVacancyPublisher', () => {
       id: 'bare',
       job: 'Role',
       areas: ['OUTROS'],
-      region: 'MG',
-      salary: 0,
+      // null, not zero or BR: "not reported" must survive the queue.
+      region: null,
+      salary: null,
       url: undefined,
       organization: undefined,
       deadline: undefined,

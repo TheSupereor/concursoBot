@@ -22,7 +22,7 @@ subscriber's preferences (area, region, minimum salary) and sends real-time aler
 - **Scraper** collects postings and publishes them to a queue.
 - **Consumer** matches each posting against active subscribers and notifies them, idempotently.
 - **Stripe** activates and cancels subscriptions through signed webhooks.
-- **Bot commands:** `/start`, `/areas`, `/minhas_areas`, `/salario`, `/assinar`, `/status`.
+- **Bot commands:** `/start`, `/areas`, `/minhas_areas`, `/salario`, `/assinar`, `/status`, `/fontes`.
 
 ## Tech stack
 
@@ -56,6 +56,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ### What changed recently
 
+- **Unknown region or salary no longer guessed.** A competition whose source does not report the state or the salary used to be stored as nationwide and as paying 0, so it reached people in every state but never anyone with a salary filter. Now _nationwide_ (BR) and _region not reported_ are different values, and both reach subscribers of every state; a missing salary passes the salary filter; the alert says "região não informada", "salário não informado" or "nacional". The SQL matching drops the region or salary condition for unknown values and is still checked against the domain rule (120 combinations). A migration makes the two columns nullable and turns stored salaries of 0 into unknown. New `/fontes` lists the exam organizers the alerts come from, and `/start` says the bot follows the main organizers, not every competition in the country.
 - **PCI Concursos removed.** Its terms of use forbid scraping, so the source is gone (it stays in git history) and every source must now pass a terms-of-use check, not only `robots.txt` (ADR 0016). The same check ruled out FGV and Quadrix. Coverage drops until the next exam organizers are added: Selecon and IBFC, Cesgranrio, AOCP, Consulplan and IBADE, in that order (ADR 0015). The smoke test now reads a fake Cebraspe API.
 - **New source: Cebraspe**, one of the largest exam organizers, read from the JSON API behind its website instead of HTML. Competitions just announced or open for registration become alerts, with roles, total openings, maximum salary and registration deadline, and a link to the organizer's page. Every response is validated, so a format change fails loudly instead of yielding nothing, and the weekly live check now covers both sources. This is the first step away from depending on a commercial aggregator (ADR 0015).
 - Phase 0 complete: Docker image and full-stack compose file, GitHub Actions pipeline, Conventional Commits, secret scanning.
@@ -87,8 +88,7 @@ Competitions come from the exam organizers that run them, today Cebraspe. A sour
 These are known issues in the current code and are scheduled in the phases above:
 
 - Bot command replies still use legacy Markdown and Portuguese strings are inline (i18n comes later).
-- **Coverage is limited to one exam organizer (Cebraspe)** until the next sources land; small municipal competitions are not covered.
-- Competitions with no published salary or state are currently matched as salary 0 and as national; the fix is planned before the next organizers (ADR 0015).
+- **Coverage is limited to one exam organizer (Cebraspe)** until the next sources land; small municipal competitions are not covered. `/fontes` tells subscribers which organizers are followed.
 - Test coverage is limited to the domain and one use case.
 
 ## Getting started

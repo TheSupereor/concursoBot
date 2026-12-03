@@ -11,7 +11,11 @@ import { MAX_PREFERENCES } from '../../domain/entities/subscriber';
 import { SALARY_OPTIONS, callbackData, callbackPattern } from './callback-data';
 import { userMessageFor } from './user-messages';
 import { StripeClient } from '../billing/stripe-types';
-import { AppConfig } from '../../shared/config/app.config';
+import {
+  AppConfig,
+  VACANCY_SOURCE_NAMES,
+} from '../../shared/config/app.config';
+import { formatSourcesMessage } from './telegram-format';
 import {
   APP_CONFIG,
   STRIPE_CLIENT,
@@ -49,6 +53,8 @@ export class TelegramBotUpdate {
       await ctx.reply(
         `Olá, ${nome}! Bem-vindo ao Radar de Concursos. 🎯\n\n` +
           `Eu sou um bot focado em não deixar você perder o edital da sua vida.\n\n` +
+          `Acompanho os concursos das principais bancas organizadoras, não todos os concursos do país. ` +
+          `Veja quais em /fontes.\n\n` +
           `Para começar, use o comando /areas para me dizer quais vagas você está buscando.`,
       );
     } catch (error) {
@@ -57,6 +63,16 @@ export class TelegramBotUpdate {
         'Ops, tive um problema interno. Tente novamente em alguns minutos.',
       );
     }
+  }
+
+  @Command('fontes')
+  async onSources(@Ctx() ctx: Context) {
+    await ctx.reply(
+      formatSourcesMessage(
+        this.config.scraper.enabledSources,
+        VACANCY_SOURCE_NAMES,
+      ),
+    );
   }
 
   @Command('status')

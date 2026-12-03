@@ -50,9 +50,9 @@ const CHECKS = {
       ),
     ],
     [
-      'every competition has a valid region',
-      ratio(vacancies, (v) => isRegion(v.region)) === 1,
-      ratio(vacancies, (v) => isRegion(v.region)),
+      'every reported region is valid',
+      ratio(vacancies, (v) => v.region === null || isRegion(v.region)) === 1,
+      ratio(vacancies, (v) => v.region === null || isRegion(v.region)),
     ],
     [
       'competitions have their roles',

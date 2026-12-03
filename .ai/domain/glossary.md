@@ -38,8 +38,9 @@ Não confundir "subscriber existe" com "subscriber ativo".
 - `id: string` — identificador único da vaga (gerado pelo scraper, ex: hash do título)
 - `job: string` — nome do cargo (ex: "Analista de TI", "Professor")
 - `area: string` — categoria da vaga (ver lista de Áreas abaixo)
-- `region: string` — região geográfica (ver lista de Regiões abaixo)
-- `salary: Salary` — remuneração como Value Object
+- `region: string | null` — região geográfica (ver lista de Regiões abaixo); `null` é
+  **região não informada**
+- `salary: Salary | null` — teto de remuneração como Value Object; `null` é **salário não informado**
 
 **Origem:** Lida de uma fonte de vagas (`IVacancySource`, hoje a Cebraspe) e publicada na fila
 RabbitMQ `concursos.new`. Nunca persiste no banco — é um objeto de transferência.
@@ -116,6 +117,21 @@ Regiões são strings que identificam abrangência geográfica das vagas.
 | `'AC'`       | Acre                       |
 | (demais UFs) | Siglas padrão IBGE         |
 
+A constante `NATIONWIDE` (`src/domain/value-objects/region.ts`) vale `'BR'`.
+
+**Nacional:** numa preferência, `'BR'` quer dizer "qualquer estado"; numa vaga, quer dizer
+que o concurso está aberto em todos os estados (ex.: órgãos federais com vagas no país todo).
+Uma vaga nacional chega a assinantes de qualquer região.
+
+**Região não informada:** a fonte não disse o estado da vaga (`region: null`). Não é o
+mesmo que nacional: a vaga pode ser de um só estado, mas não há como saber qual. Também
+chega a assinantes de qualquer região, e o alerta diz "região não informada" para o
+assinante conferir no edital (ver ticket "match competitions with unknown region or salary").
+
+**Salário não informado:** a fonte não publicou o salário (`salary: null`). A vaga passa
+pelo filtro de salário mínimo, e o alerta diz "salário não informado". Um salário `0`
+gravado antes dessa regra é tratado como não informado.
+
 **Padrão ao cadastrar preferência:** região `'BR'` (nacional). O usuário não
 escolhe região ainda — todos os `add_area_*` callbacks criam preferência com `region: 'BR'`.
 
@@ -147,9 +163,12 @@ em `src/domain/entities/Subscriber.ts`.
 
 **Lógica:** Para cada preferência do assinante:
 
-- A área da vaga deve corresponder à área da preferência (AND)
-- O salário da vaga deve ser >= salário mínimo da preferência (AND)
-- A região é considerada (AND)
+- A área da vaga deve corresponder à área da preferência, ou a preferência é `QUALQUER` (AND)
+- A vaga deve estar aberta na região da preferência: `vacancy.isOpenIn(region)` é verdadeiro
+  quando a preferência é nacional, a vaga é nacional, a região da vaga não foi informada ou
+  as regiões são iguais (AND)
+- A vaga deve pagar pelo menos o salário mínimo: `vacancy.paysAtLeast(min)` é verdadeiro
+  quando o salário não foi informado ou é >= o mínimo (AND)
 
 Se **qualquer** preferência satisfizer todos os critérios → retorna `true` (OR entre preferências).
 

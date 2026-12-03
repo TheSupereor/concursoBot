@@ -95,7 +95,8 @@ export class IngestVacanciesUseCase {
       summary.skipped.expired++;
       return;
     }
-    if (!isRegion(item.region)) {
+    // A missing region is allowed (it reaches every region); a wrong one is a parsing bug.
+    if (item.region !== null && !isRegion(item.region)) {
       summary.skipped.invalid++;
       return;
     }
@@ -143,7 +144,7 @@ function toVacancy(sourceId: string, item: ScrapedVacancy): Vacancy {
       organization: item.organization,
     }),
     item.region,
-    new Salary(item.salaryMax ?? 0),
+    item.salaryMax === null ? null : new Salary(item.salaryMax),
     {
       url: item.url,
       organization: item.organization,
