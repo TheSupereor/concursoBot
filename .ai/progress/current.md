@@ -37,7 +37,7 @@
 ## Próximos passos sugeridos
 
 1. Desabilitar `synchronize: true` antes do primeiro deploy em produção
-2. Todas as bancas do ADR 0015 entraram; próximo passo é a medição em modo sombra (issue #38)
+2. Modo sombra (issue #38): deixar o app rodando 4 semanas com todas as fontes e nenhum assinante ativo, e rodar `npm run sources:coverage` toda semana; a barra do beta fechado é média ≥ 5 concursos novos por semana e o workflow "Scraper health" passando
 3. Health check endpoint (`GET /health`)
 4. Modo pausa de notificações (`/pausar`)
 5. Resumo diário (digest) em vez de alerta imediato por vaga

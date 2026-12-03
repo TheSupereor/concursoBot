@@ -31,6 +31,7 @@
     "migration:check": "typeorm-ts-node-commonjs schema:log -d src/infrastructure/persistence/data-source.ts",
     "test:integration": "jest --config jest.integration.config.js --runInBand",
     "scraper:check": "node scripts/check-live-source.js",
+    "sources:coverage": "ts-node src/infrastructure/monitoring/source-coverage.cli.ts",
     "coverage:summary": "node scripts/coverage-summary.js"
   },
   "dependencies": {
@@ -104,6 +105,7 @@
       "!main.ts",
       "!**/migrations/**",
       "!**/data-source.ts",
+      "!**/*.cli.ts",
       "!**/shared/testing/**"
     ],
     "coverageDirectory": "../coverage",
