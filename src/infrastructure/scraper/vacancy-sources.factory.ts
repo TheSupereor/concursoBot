@@ -2,7 +2,6 @@ import axios from 'axios';
 import { IVacancySource } from '../../application/ports/vacancy-source.port';
 import { AppConfig } from '../../shared/config/app.config';
 import { CEBRASPE_SOURCE_ID, CebraspeSource } from './cebraspe.source';
-import { PCI_SOURCE_ID, PciConcursosSource } from './pci-concursos.source';
 import { RobotsPolicy } from './robots-policy';
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -30,18 +29,6 @@ function createRobotsPolicy(baseUrl: string, userAgent: string): RobotsPolicy {
   });
 }
 
-function createPciSource(config: AppConfig): IVacancySource {
-  const { userAgent } = config.scraper;
-  const { baseUrl, pageDelayMs } = config.scraper.pci;
-
-  return new PciConcursosSource(
-    { baseUrl, userAgent, timeoutMs: REQUEST_TIMEOUT_MS, delayMs: pageDelayMs },
-    axios,
-    undefined,
-    createRobotsPolicy(baseUrl, userAgent),
-  );
-}
-
 function createCebraspeSource(config: AppConfig): IVacancySource {
   const { userAgent } = config.scraper;
   const { apiUrl, siteUrl, requestDelayMs } = config.scraper.cebraspe;
@@ -65,8 +52,6 @@ function createCebraspeSource(config: AppConfig): IVacancySource {
 export function createVacancySources(config: AppConfig): IVacancySource[] {
   return config.scraper.enabledSources.map((id) => {
     switch (id) {
-      case PCI_SOURCE_ID:
-        return createPciSource(config);
       case CEBRASPE_SOURCE_ID:
         return createCebraspeSource(config);
       default:

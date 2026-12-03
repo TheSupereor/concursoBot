@@ -1,6 +1,6 @@
 # Progresso do Projeto
 
-Última atualização: 2026-06-09
+Última atualização: 2026-12-03
 
 ## Implementado e funcional
 
@@ -10,6 +10,7 @@
 - **Notificações** — envio de vagas com rate limit (Bottleneck 35ms), idempotência via `notification_logs`
 - **Filtro de salário** — definição de salário mínimo global por preferências
 - **Domain** — entidades Subscriber, Vacancy, Value Objects Salary e Preference
+- **Fontes de vagas** — só a Cebraspe (API JSON). O PCI Concursos foi removido porque os termos de uso proíbem scraping (ADR 0016); as próximas bancas estão nas issues do mapa "vacancy sources from exam organizers".
 
 ## Resolvido recentemente (sessão atual)
 
@@ -35,7 +36,7 @@
 ## Próximos passos sugeridos
 
 1. Desabilitar `synchronize: true` antes do primeiro deploy em produção
-2. Múltiplas fontes de scraping
+2. Novas bancas na ordem do ADR 0015: Selecon e IBFC, Cesgranrio, AOCP, Consulplan, IBADE
 3. Health check endpoint (`GET /health`)
 4. Modo pausa de notificações (`/pausar`)
 5. Resumo diário (digest) em vez de alerta imediato por vaga

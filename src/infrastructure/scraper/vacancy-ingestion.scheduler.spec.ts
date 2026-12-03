@@ -23,7 +23,7 @@ describe('VacancyIngestionScheduler', () => {
       { runExclusive } as unknown as IJobLock,
       {
         scraper: {
-          enabledSources: ['pci-concursos'],
+          enabledSources: ['cebraspe'],
           intervalMinutes: INTERVAL_MINUTES,
           runOnStart: false,
           ...scraper,

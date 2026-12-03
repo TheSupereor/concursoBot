@@ -1,6 +1,6 @@
 import { RobotsPolicy, RobotsFetcher } from './robots-policy';
 
-const BASE = 'https://pci.example.test';
+const BASE = 'https://site.example.test';
 const AGENT = 'RadarConcursosBot/1.0 (+https://example.test/about)';
 
 const WILDCARD_ONLY = `

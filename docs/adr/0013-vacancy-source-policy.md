@@ -1,7 +1,8 @@
 # 0013. Vacancy source policy: polite by construction, opt-in in production
 
-Status: Accepted. One decision is still open for the project owner before charging users (see
-"Open question").
+Status: Superseded by ADR 0016 on which sources may be read; its open question is closed there
+(PCI Concursos' terms forbid scraping, and the source was removed). The politeness rules below still
+apply to every source.
 
 ## Context
 

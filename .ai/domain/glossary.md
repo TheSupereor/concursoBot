@@ -14,6 +14,7 @@ uma assinatura ativa.
 **Representação no código:** `src/domain/entities/Subscriber.ts`
 
 **Estados:**
+
 - `isActive: true` — assinatura paga e vigente; recebe alertas de vagas
 - `isActive: false` — assinatura cancelada, expirada ou nunca ativada; não recebe alertas
 
@@ -33,13 +34,14 @@ Não confundir "subscriber existe" com "subscriber ativo".
 **Representação no código:** `src/domain/entities/Vacancy.ts`
 
 **Propriedades:**
+
 - `id: string` — identificador único da vaga (gerado pelo scraper, ex: hash do título)
 - `job: string` — nome do cargo (ex: "Analista de TI", "Professor")
 - `area: string` — categoria da vaga (ver lista de Áreas abaixo)
 - `region: string` — região geográfica (ver lista de Regiões abaixo)
 - `salary: Salary` — remuneração como Value Object
 
-**Origem:** Criada pelo scraper (`pciConcursosScrapper.ts`) e publicada na fila
+**Origem:** Lida de uma fonte de vagas (`IVacancySource`, hoje a Cebraspe) e publicada na fila
 RabbitMQ `concursos.new`. Nunca persiste no banco — é um objeto de transferência.
 
 ---
@@ -52,11 +54,13 @@ RabbitMQ `concursos.new`. Nunca persiste no banco — é um objeto de transferê
 **Representação no código:** `src/domain/value-objects/Preference.ts`
 
 **Propriedades:**
+
 - `area: string` — área de interesse (deve corresponder às áreas disponíveis)
 - `region: string` — região de interesse (padrão: `'BR'` para nacional)
 - `minimunSalary: Salary` — salário mínimo aceitável (padrão: `Salary(0)`)
 
 **Regras:**
+
 - Um subscriber pode ter no máximo **5 preferências**
 - `area` e `region` não podem ser vazios
 - O salário mínimo é aplicado por `DefineSalaryUseCase` a **todas** as preferências
@@ -74,6 +78,7 @@ não `minimumSalary`. Isso é um typo do código original — não corrigir sem 
 **Representação no código:** `src/domain/value-objects/Salary.ts`
 
 **Regras:**
+
 - Valor não pode ser negativo (lança `Error` no construtor)
 - `Salary(0)` representa "sem filtro de salário"
 - Comparação via `isBiggerThanOrEqual(other: Salary): boolean`
@@ -87,9 +92,9 @@ não `minimumSalary`. Isso é um typo do código original — não corrigir sem 
 As áreas são strings que identificam categorias de vagas. O scraper detecta a área
 pelo conteúdo do título da vaga. As que aparecem no código atual:
 
-| Valor | Descrição |
-|---|---|
-| `'TI'` | Tecnologia da Informação |
+| Valor          | Descrição                                     |
+| -------------- | --------------------------------------------- |
+| `'TI'`         | Tecnologia da Informação                      |
 | (outras áreas) | A serem expandidas conforme o scraper evoluir |
 
 Ao adicionar novos botões de área no bot (`/areas`), os valores devem coincidir
@@ -101,15 +106,15 @@ com os que o scraper atribui a `vacancy.area`.
 
 Regiões são strings que identificam abrangência geográfica das vagas.
 
-| Valor | Descrição |
-|---|---|
-| `'BR'` | Nacional (qualquer estado) |
-| `'SP'` | São Paulo |
-| `'RJ'` | Rio de Janeiro |
-| `'MG'` | Minas Gerais |
-| `'RS'` | Rio Grande do Sul |
-| `'AC'` | Acre |
-| (demais UFs) | Siglas padrão IBGE |
+| Valor        | Descrição                  |
+| ------------ | -------------------------- |
+| `'BR'`       | Nacional (qualquer estado) |
+| `'SP'`       | São Paulo                  |
+| `'RJ'`       | Rio de Janeiro             |
+| `'MG'`       | Minas Gerais               |
+| `'RS'`       | Rio Grande do Sul          |
+| `'AC'`       | Acre                       |
+| (demais UFs) | Siglas padrão IBGE         |
 
 **Padrão ao cadastrar preferência:** região `'BR'` (nacional). O usuário não
 escolhe região ainda — todos os `add_area_*` callbacks criam preferência com `region: 'BR'`.
@@ -141,6 +146,7 @@ deve receber uma vaga específica.
 em `src/domain/entities/Subscriber.ts`.
 
 **Lógica:** Para cada preferência do assinante:
+
 - A área da vaga deve corresponder à área da preferência (AND)
 - O salário da vaga deve ser >= salário mínimo da preferência (AND)
 - A região é considerada (AND)

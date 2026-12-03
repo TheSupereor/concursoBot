@@ -18,6 +18,7 @@ supersedes it.
 | [0010](0010-matching-in-sql.md)                    | Match subscribers in SQL, domain rule stays the source of truth        | Accepted                                                           |
 | [0011](0011-transactional-save-with-stable-ids.md) | Transactional save with stable preference ids                          | Accepted                                                           |
 | [0012](0012-vacancy-ingestion.md)                  | Vacancy ingestion: stable ids, publish before recording, several areas | Accepted                                                           |
-| [0013](0013-vacancy-source-policy.md)              | Vacancy source policy: polite by construction, opt-in in production    | Accepted, one question open                                        |
+| [0013](0013-vacancy-source-policy.md)              | Vacancy source policy: polite by construction, opt-in in production    | Superseded by 0016 on source choice, politeness rules still apply  |
 | [0014](0014-ci-quality-gates.md)                   | CI quality gates                                                       | Accepted, audit level below target                                 |
-| [0015](0015-official-vacancy-sources.md)           | Official gazettes as vacancy sources, replacing HTML scraping          | Accepted, Cebraspe done, other sources pending                     |
+| [0015](0015-official-vacancy-sources.md)           | Official gazettes as vacancy sources, replacing HTML scraping          | Accepted, updated: Cebraspe done, FGV and PCI out                  |
+| [0016](0016-terms-of-use-gate.md)                  | Terms of use are a gate for every source; PCI Concursos removed        | Accepted, supersedes part of 0013                                  |

@@ -82,7 +82,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       # The smoke test talks to the real MySQL and RabbitMQ of the compose file (the app itself
-      # is started by the test, against a fake Telegram and a fake PCI Concursos).
+      # is started by the test, against a fake Telegram and a fake Cebraspe API).
       - name: Start MySQL and RabbitMQ
         run: docker compose up -d --wait mysql rabbitmq
       - run: npm run smoke

@@ -32,11 +32,6 @@ export interface AppConfig {
     readonly runOnStart: boolean;
     /** Sent on every request so the sites can see who is reading them and why. */
     readonly userAgent: string;
-    readonly pci: {
-      readonly baseUrl: string;
-      /** Pause between two pages of the same site. */
-      readonly pageDelayMs: number;
-    };
     readonly cebraspe: {
       /** Base of the JSON API behind the organizer's website. */
       readonly apiUrl: string;
@@ -58,7 +53,7 @@ export interface AppConfig {
 const DEV_RABBITMQ_URL = 'amqp://guest:guest@localhost:5672';
 
 /** Vacancy sources the application knows how to read. */
-export const KNOWN_VACANCY_SOURCES = ['pci-concursos', 'cebraspe'] as const;
+export const KNOWN_VACANCY_SOURCES = ['cebraspe'] as const;
 
 /** Shortest interval between two scraping runs in production. */
 const MIN_PRODUCTION_INTERVAL_MINUTES = 15;
@@ -114,8 +109,6 @@ const envSchema = databaseEnvSchema
     SCRAPER_INTERVAL_MINUTES: z.coerce.number().positive().default(60),
     SCRAPER_RUN_ON_START: z.enum(['true', 'false']).default('false'),
     SCRAPER_USER_AGENT: z.string().min(1).default(DEFAULT_USER_AGENT),
-    PCI_BASE_URL: z.string().min(1).default('https://www.pciconcursos.com.br'),
-    PCI_PAGE_DELAY_MS: z.coerce.number().int().min(0).default(2000),
     CEBRASPE_API_URL: z
       .string()
       .min(1)
@@ -249,7 +242,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       intervalMinutes: e.SCRAPER_INTERVAL_MINUTES,
       runOnStart: e.SCRAPER_RUN_ON_START === 'true',
       userAgent: e.SCRAPER_USER_AGENT,
-      pci: { baseUrl: e.PCI_BASE_URL, pageDelayMs: e.PCI_PAGE_DELAY_MS },
       cebraspe: {
         apiUrl: e.CEBRASPE_API_URL,
         siteUrl: e.CEBRASPE_SITE_URL,

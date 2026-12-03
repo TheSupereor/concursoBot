@@ -18,7 +18,7 @@ flowchart LR
     S[Stripe webhook and checkout]
     Q[RabbitMQ consumer]
     P[MySQL repositories]
-    C[PCI scraper]
+    C[Vacancy sources: Cebraspe]
   end
   subgraph app[Application — use cases]
     U[Use cases and ports]
@@ -65,7 +65,7 @@ Axios or amqplib). Use cases are plain classes registered with Nest through `pro
 sequenceDiagram
   participant Sc as IngestVacanciesUseCase (cron)
   participant Lock as MySQL job lock
-  participant Src as Vacancy source (PCI)
+  participant Src as Vacancy source (Cebraspe)
   participant Vac as vacancies table
   participant MQ as RabbitMQ
   participant Co as VacancyConsumer
