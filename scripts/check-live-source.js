@@ -8,6 +8,8 @@
 //   npm run build && npm run scraper:check              # every source
 //   npm run build && npm run scraper:check -- cebraspe  # one source
 //
+// Selecon and IBFC are read from the selecao.net.br platform, whose list pages are HTML.
+//
 // Requests are polite: honest User-Agent, robots.txt respected, pauses between requests.
 const {
   createVacancySources,
@@ -26,6 +28,16 @@ const config = (enabledSources) => ({
     cebraspe: {
       apiUrl: 'https://apis.cebraspe.org.br/cebraspe',
       siteUrl: 'https://www.cebraspe.org.br',
+      requestDelayMs: 1000,
+    },
+    selecao: {
+      baseUrls: {
+        selecon: [
+          'https://selecon.selecao.net.br',
+          'https://selecon-mt.selecao.net.br',
+        ],
+        ibfc: ['https://ibfc.selecao.net.br'],
+      },
       requestDelayMs: 1000,
     },
   },
@@ -61,6 +73,33 @@ const CHECKS = {
     ],
   ],
 };
+
+// The selecao.net.br adapter throws on a page in an unknown layout, so reading it at all is the
+// main check. An empty open list is normal (IBFC often has none).
+const selecaoChecks = (hosts) => (vacancies) => [
+  ['the list pages are in the known layout', true, `${vacancies.length}`],
+  [
+    'every competition links to its information page',
+    ratio(vacancies, (v) => hosts.test(v.url)) === 1,
+    ratio(vacancies, (v) => hosts.test(v.url)),
+  ],
+  [
+    'every reported region is valid',
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)) === 1,
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)),
+  ],
+  [
+    'every competition has an organization',
+    ratio(vacancies, (v) => v.organization.length > 0) === 1,
+    ratio(vacancies, (v) => v.organization.length > 0),
+  ],
+];
+CHECKS.selecon = selecaoChecks(
+  /^https:\/\/selecon(-mt)?\.selecao\.net\.br\/informacoes\/\d+\/$/,
+);
+CHECKS.ibfc = selecaoChecks(
+  /^https:\/\/ibfc\.selecao\.net\.br\/informacoes\/\d+\/$/,
+);
 
 // Numbers are shares (0 to 1); counts are passed as strings.
 const format = (value) =>

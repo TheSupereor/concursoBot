@@ -40,6 +40,13 @@ export interface AppConfig {
       /** Pause between two requests to the API. */
       readonly requestDelayMs: number;
     };
+    /** The selecao.net.br platform, used by several organizers. */
+    readonly selecao: {
+      /** Each organizer's hosts on the platform, as origins (the pages link from the root). */
+      readonly baseUrls: Readonly<Record<SelecaoOrganizer, readonly string[]>>;
+      /** Pause between two requests to the platform. */
+      readonly requestDelayMs: number;
+    };
   };
   readonly stripe: {
     readonly secretKey: string;
@@ -53,12 +60,20 @@ export interface AppConfig {
 const DEV_RABBITMQ_URL = 'amqp://guest:guest@localhost:5672';
 
 /** Vacancy sources the application knows how to read. */
-export const KNOWN_VACANCY_SOURCES = ['cebraspe'] as const;
+export const KNOWN_VACANCY_SOURCES = ['cebraspe', 'selecon', 'ibfc'] as const;
+
+/** Organizers whose competitions are listed on the selecao.net.br platform. */
+export type SelecaoOrganizer = 'selecon' | 'ibfc';
 
 /** How each source is named to subscribers (the exam organizer behind it). */
 export const VACANCY_SOURCE_NAMES: Readonly<
   Record<(typeof KNOWN_VACANCY_SOURCES)[number], string>
-> = { cebraspe: 'Cebraspe' };
+> = { cebraspe: 'Cebraspe', selecon: 'Selecon', ibfc: 'IBFC' };
+
+/** Selecon runs one host for Rio de Janeiro and one for Mato Grosso. */
+const DEFAULT_SELECON_BASE_URLS =
+  'https://selecon.selecao.net.br,https://selecon-mt.selecao.net.br';
+const DEFAULT_IBFC_BASE_URLS = 'https://ibfc.selecao.net.br';
 
 /** Shortest interval between two scraping runs in production. */
 const MIN_PRODUCTION_INTERVAL_MINUTES = 15;
@@ -120,6 +135,9 @@ const envSchema = databaseEnvSchema
       .default('https://apis.cebraspe.org.br/cebraspe'),
     CEBRASPE_SITE_URL: z.string().min(1).default('https://www.cebraspe.org.br'),
     CEBRASPE_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
+    SELECON_BASE_URLS: z.string().min(1).default(DEFAULT_SELECON_BASE_URLS),
+    IBFC_BASE_URLS: z.string().min(1).default(DEFAULT_IBFC_BASE_URLS),
+    SELECAO_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
   })
   .superRefine((env, ctx) => {
     const unknown = parseSourceList(env.SCRAPER_ENABLED_SOURCES ?? '').filter(
@@ -251,6 +269,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
         apiUrl: e.CEBRASPE_API_URL,
         siteUrl: e.CEBRASPE_SITE_URL,
         requestDelayMs: e.CEBRASPE_REQUEST_DELAY_MS,
+      },
+      selecao: {
+        baseUrls: {
+          selecon: parseSourceList(e.SELECON_BASE_URLS),
+          ibfc: parseSourceList(e.IBFC_BASE_URLS),
+        },
+        requestDelayMs: e.SELECAO_REQUEST_DELAY_MS,
       },
     },
     stripe: {

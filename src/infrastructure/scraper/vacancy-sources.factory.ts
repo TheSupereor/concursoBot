@@ -1,8 +1,13 @@
 import axios from 'axios';
 import { IVacancySource } from '../../application/ports/vacancy-source.port';
-import { AppConfig } from '../../shared/config/app.config';
+import { AppConfig, SelecaoOrganizer } from '../../shared/config/app.config';
 import { CEBRASPE_SOURCE_ID, CebraspeSource } from './cebraspe.source';
 import { RobotsPolicy } from './robots-policy';
+import {
+  IBFC_SOURCE_ID,
+  SELECON_SOURCE_ID,
+  SelecaoSource,
+} from './selecao.source';
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const ROBOTS_TTL_MS = 24 * 60 * 60 * 1000;
@@ -48,12 +53,35 @@ function createCebraspeSource(config: AppConfig): IVacancySource {
   );
 }
 
+function createSelecaoSource(
+  config: AppConfig,
+  organizer: SelecaoOrganizer,
+): IVacancySource {
+  const { userAgent } = config.scraper;
+  const { baseUrls, requestDelayMs } = config.scraper.selecao;
+
+  return new SelecaoSource(
+    {
+      id: organizer,
+      baseUrls: baseUrls[organizer],
+      userAgent,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+      delayMs: requestDelayMs,
+    },
+    // Each host has its own robots.txt.
+    (origin) => createRobotsPolicy(origin, userAgent),
+  );
+}
+
 /** Builds the vacancy sources the configuration enables, and only those. */
 export function createVacancySources(config: AppConfig): IVacancySource[] {
   return config.scraper.enabledSources.map((id) => {
     switch (id) {
       case CEBRASPE_SOURCE_ID:
         return createCebraspeSource(config);
+      case SELECON_SOURCE_ID:
+      case IBFC_SOURCE_ID:
+        return createSelecaoSource(config, id);
       default:
         throw new Error(`Unknown vacancy source: ${id}`);
     }

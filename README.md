@@ -56,6 +56,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ### What changed recently
 
+- **New sources: Selecon and IBFC**, two organizers that publish on the same hosted platform (`selecao.net.br`), read by one HTML adapter. Each is its own source (`selecon` reads its Rio de Janeiro and Mato Grosso hosts, `ibfc` its own), so `/fontes` names them and they can be enabled separately. The list gives the title and registration dates only: the state is read from the title ("- RJ -", "Barra do Garças MT" or "Estado de Pernambuco") and left unknown otherwise, and the salary is always unknown, which the matching now handles. Pages are decoded with the charset the server declares (ISO-8859-1), a page in an unknown layout fails loudly, and the weekly live check covers both. Recorded pages are the test fixtures.
 - **Unknown region or salary no longer guessed.** A competition whose source does not report the state or the salary used to be stored as nationwide and as paying 0, so it reached people in every state but never anyone with a salary filter. Now _nationwide_ (BR) and _region not reported_ are different values, and both reach subscribers of every state; a missing salary passes the salary filter; the alert says "região não informada", "salário não informado" or "nacional". The SQL matching drops the region or salary condition for unknown values and is still checked against the domain rule (120 combinations). A migration makes the two columns nullable and turns stored salaries of 0 into unknown. New `/fontes` lists the exam organizers the alerts come from, and `/start` says the bot follows the main organizers, not every competition in the country.
 - **PCI Concursos removed.** Its terms of use forbid scraping, so the source is gone (it stays in git history) and every source must now pass a terms-of-use check, not only `robots.txt` (ADR 0016). The same check ruled out FGV and Quadrix. Coverage drops until the next exam organizers are added: Selecon and IBFC, Cesgranrio, AOCP, Consulplan and IBADE, in that order (ADR 0015). The smoke test now reads a fake Cebraspe API.
 - **New source: Cebraspe**, one of the largest exam organizers, read from the JSON API behind its website instead of HTML. Competitions just announced or open for registration become alerts, with roles, total openings, maximum salary and registration deadline, and a link to the organizer's page. Every response is validated, so a format change fails loudly instead of yielding nothing, and the weekly live check now covers both sources. This is the first step away from depending on a commercial aggregator (ADR 0015).
@@ -79,7 +80,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ## Data sources and fair use
 
-Competitions come from the exam organizers that run them, today Cebraspe. A source is added only when its `robots.txt` allows the path, it accepts the bot's identifying User-Agent and its terms of use do not forbid automated reading ([ADR 0016](docs/adr/0016-terms-of-use-gate.md)); blocks are never worked around. The reader identifies itself, limits its request rate and reads only listing metadata, and every alert links back to the organizer. Nothing is read in production unless an operator enables it with `SCRAPER_ENABLED_SOURCES`.
+Competitions come from the exam organizers that run them, today Cebraspe, Selecon and IBFC. A source is added only when its `robots.txt` allows the path, it accepts the bot's identifying User-Agent and its terms of use do not forbid automated reading ([ADR 0016](docs/adr/0016-terms-of-use-gate.md)); blocks are never worked around. The reader identifies itself, limits its request rate and reads only listing metadata, and every alert links back to the organizer. Nothing is read in production unless an operator enables it with `SCRAPER_ENABLED_SOURCES`.
 
 ## Known limitations
 
@@ -88,7 +89,7 @@ Competitions come from the exam organizers that run them, today Cebraspe. A sour
 These are known issues in the current code and are scheduled in the phases above:
 
 - Bot command replies still use legacy Markdown and Portuguese strings are inline (i18n comes later).
-- **Coverage is limited to one exam organizer (Cebraspe)** until the next sources land; small municipal competitions are not covered. `/fontes` tells subscribers which organizers are followed.
+- **Coverage is limited to three exam organizers (Cebraspe, Selecon and IBFC)** until the next sources land; small municipal competitions are not covered. `/fontes` tells subscribers which organizers are followed.
 - Test coverage is limited to the domain and one use case.
 
 ## Getting started

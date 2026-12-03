@@ -17,6 +17,13 @@ const config = (enabledSources: string[]): AppConfig =>
         siteUrl: 'https://cebraspe.example.test',
         requestDelayMs: 0,
       },
+      selecao: {
+        baseUrls: {
+          selecon: ['https://selecon.example.test'],
+          ibfc: ['https://ibfc.example.test'],
+        },
+        requestDelayMs: 0,
+      },
     },
   }) as unknown as AppConfig;
 
@@ -29,6 +36,12 @@ describe('createVacancySources', () => {
     const sources = createVacancySources(config([CEBRASPE_SOURCE_ID]));
 
     expect(sources.map((source) => source.id)).toEqual([CEBRASPE_SOURCE_ID]);
+  });
+
+  it('builds one selecao.net.br source per organizer, each with its own id', () => {
+    const sources = createVacancySources(config(['selecon', 'ibfc']));
+
+    expect(sources.map((source) => source.id)).toEqual(['selecon', 'ibfc']);
   });
 
   it('fails clearly for a source it does not know', () => {
