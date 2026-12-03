@@ -90,12 +90,13 @@ describe('TelegramBotUpdate handlers', () => {
       getStatus as unknown as GetSubscriberStatusUseCase,
       { checkout: { sessions: { create: createCheckout } } } as never,
       {
+        scraper: { enabledSources: ['cebraspe'] },
         stripe: {
           priceId: 'price_1',
           successUrl: 'https://example.test/ok',
           cancelUrl: 'https://example.test/cancel',
         },
-      } as AppConfig,
+      } as unknown as AppConfig,
     );
   });
 
@@ -112,6 +113,15 @@ describe('TelegramBotUpdate handlers', () => {
       // The message once told users to type /filtros, a command that does not exist.
       expect(textOf(ctx.reply)).toContain('/areas');
       expect(textOf(ctx.reply)).not.toContain('/filtros');
+    });
+
+    it('says it follows the main exam organizers, not every competition, and where to see them', async () => {
+      const ctx = fakeContext();
+
+      await bot.onStart(asContext(ctx));
+
+      expect(textOf(ctx.reply)).toContain('principais bancas');
+      expect(textOf(ctx.reply)).toContain('/fontes');
     });
 
     it('apologises instead of crashing when something fails', async () => {
@@ -131,6 +141,16 @@ describe('TelegramBotUpdate handlers', () => {
 
       expect(signUp.execute).not.toHaveBeenCalled();
       expect(ctx.reply).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('/fontes', () => {
+    it('lists the exam organizers the alerts come from, by name', async () => {
+      const ctx = fakeContext();
+
+      await bot.onSources(asContext(ctx));
+
+      expect(textOf(ctx.reply)).toContain('• Cebraspe');
     });
   });
 

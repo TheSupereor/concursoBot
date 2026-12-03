@@ -43,6 +43,35 @@ describe('Vacancy', () => {
     expect(() => new Vacancy('v', 'Role', [], 'SP', salary)).toThrow();
   });
 
+  describe('region and salary', () => {
+    const at = (region: string | null) =>
+      new Vacancy('v', 'Role', 'TI', region, salary);
+
+    it('is open only in its own state, unless the preference covers every region', () => {
+      expect(at('SP').isOpenIn('SP')).toBe(true);
+      expect(at('SP').isOpenIn('RJ')).toBe(false);
+      expect(at('SP').isOpenIn('BR')).toBe(true);
+    });
+
+    it('is open in every state when nationwide', () => {
+      expect(at('BR').isNationwide).toBe(true);
+      expect(at('BR').isOpenIn('AC')).toBe(true);
+    });
+
+    it('is open in every state when the region was not reported, without being nationwide', () => {
+      expect(at(null).isNationwide).toBe(false);
+      expect(at(null).isOpenIn('AC')).toBe(true);
+    });
+
+    it('pays at least a minimum it meets, or any minimum when the salary is unknown', () => {
+      const unknown = new Vacancy('v', 'Role', 'TI', 'SP', null);
+
+      expect(at('SP').paysAtLeast(new Salary(5000))).toBe(true);
+      expect(at('SP').paysAtLeast(new Salary(5001))).toBe(false);
+      expect(unknown.paysAtLeast(new Salary(50000))).toBe(true);
+    });
+  });
+
   describe('matching a subscriber', () => {
     const subscriberWith = (area: string) => {
       const subscriber = new Subscriber('1', true);

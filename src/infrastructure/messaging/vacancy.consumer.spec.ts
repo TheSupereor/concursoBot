@@ -94,6 +94,18 @@ describe('VacancyConsumer', () => {
     });
   });
 
+  it('keeps a region and salary that were not reported as unknown', async () => {
+    await consumer.handleNewVacancy(
+      { ...validPayload, region: null, salary: null },
+      contextFor(),
+    );
+
+    const vacancy = execute.mock.calls[0]?.[0] as Vacancy;
+    expect(vacancy.region).toBeNull();
+    expect(vacancy.salary).toBeNull();
+    expect(ack).toHaveBeenCalled();
+  });
+
   it.each([
     ['not an object', 'garbage'],
     ['a missing id', { ...validPayload, id: undefined }],

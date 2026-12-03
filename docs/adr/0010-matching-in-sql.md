@@ -27,3 +27,11 @@ number of subscribers, not with the number of people who actually care about it.
   compares them over 45 vacancy and preference combinations, so they cannot drift silently. A new
   matching criterion must be added to both, and the test will fail if only one is changed.
 - The test needs a MySQL (`npm run test:integration`), which CI provides as a service.
+
+## Update: unknown region or salary
+
+A vacancy's region and salary can now be unknown (`null`), and a vacancy can be nationwide
+(`BR`). The query builds its conditions from the vacancy: the region condition is dropped when the
+vacancy is nationwide or its region is unknown, and the salary condition is dropped when its salary
+is unknown, matching `Vacancy.isOpenIn` and `Vacancy.paysAtLeast`. The integration test now compares
+the query and the domain rule over 120 combinations, including both kinds of unknown.

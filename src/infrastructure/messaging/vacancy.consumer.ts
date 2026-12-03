@@ -19,8 +19,9 @@ const vacancyMessageSchema = z.object({
   id: z.string().min(1),
   job: z.string(),
   areas: z.array(z.string().min(1)).min(1),
-  region: z.string(),
-  salary: z.number().min(0),
+  // null: the source did not say (a region or salary not reported is never filtered out).
+  region: z.string().nullable(),
+  salary: z.number().min(0).nullable(),
   url: z.string().min(1).optional(),
   organization: z.string().optional(),
   // ISO date (YYYY-MM-DD or a full timestamp); rejected when it is not a real date.
@@ -86,7 +87,7 @@ export class VacancyConsumer {
           data.job,
           data.areas,
           data.region,
-          new Salary(data.salary),
+          data.salary === null ? null : new Salary(data.salary),
           {
             url: data.url,
             organization: data.organization,

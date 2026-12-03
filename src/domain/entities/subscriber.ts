@@ -62,17 +62,12 @@ export class Subscriber {
     if (!this.active) return false;
 
     // Interested when at least one preference matches.
-    return this.preferences.some((pref) => {
-      const areaMatch =
-        pref.area === 'QUALQUER' || vacancy.areas.includes(pref.area);
-      const regionMatch =
-        pref.region === vacancy.region || pref.region === 'BR';
-      const salaryMatch = vacancy.salary.isBiggerThanOrEqual(
-        pref.minimumSalary,
-      );
-
-      return areaMatch && regionMatch && salaryMatch;
-    });
+    return this.preferences.some(
+      (pref) =>
+        (pref.area === 'QUALQUER' || vacancy.areas.includes(pref.area)) &&
+        vacancy.isOpenIn(pref.region) &&
+        vacancy.paysAtLeast(pref.minimumSalary),
+    );
   }
 
   getPreferences(): Preference[] {

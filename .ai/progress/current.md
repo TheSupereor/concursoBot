@@ -4,7 +4,8 @@
 
 ## Implementado e funcional
 
-- **Telegram Bot** — comandos /start, /areas, /minhas_areas, /salario, /assinar
+- **Telegram Bot** — comandos /start, /areas, /minhas_areas, /salario, /assinar, /status, /fontes
+- **Região e salário desconhecidos** — vaga com região não informada (`null`) ou nacional (`BR`) chega a assinantes de qualquer estado; salário não informado passa no filtro; alerta diz o que não foi informado (issue #32)
 - **Stripe Billing** — checkout session, webhooks de ativação e cancelamento
 - **RabbitMQ** — fila `concursos.new` com retry exponencial e DLQ (`concursos.dlq`)
 - **Notificações** — envio de vagas com rate limit (Bottleneck 35ms), idempotência via `notification_logs`

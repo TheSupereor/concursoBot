@@ -55,6 +55,11 @@ const DEV_RABBITMQ_URL = 'amqp://guest:guest@localhost:5672';
 /** Vacancy sources the application knows how to read. */
 export const KNOWN_VACANCY_SOURCES = ['cebraspe'] as const;
 
+/** How each source is named to subscribers (the exam organizer behind it). */
+export const VACANCY_SOURCE_NAMES: Readonly<
+  Record<(typeof KNOWN_VACANCY_SOURCES)[number], string>
+> = { cebraspe: 'Cebraspe' };
+
 /** Shortest interval between two scraping runs in production. */
 const MIN_PRODUCTION_INTERVAL_MINUTES = 15;
 

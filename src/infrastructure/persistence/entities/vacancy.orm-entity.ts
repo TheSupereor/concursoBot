@@ -30,12 +30,13 @@ export class VacancyOrmEntity {
   @Column({ type: 'varchar', length: 255 })
   areas!: string;
 
-  @Column({ type: 'varchar', length: 8 })
-  region!: string;
+  // A state, BR for nationwide, or null when the source did not say.
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  region!: string | null;
 
-  // 0 means the listing did not state a salary.
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
-  salary!: number | string;
+  // null when the source did not publish a salary.
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  salary!: number | string | null;
 
   @Column({ type: 'date', nullable: true })
   deadline!: string | null;

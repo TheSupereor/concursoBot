@@ -85,7 +85,7 @@ describe('IngestVacanciesUseCase', () => {
     expect(vacancy?.job).toBe('Analista de Sistemas');
     expect(vacancy?.areas).toEqual(['TI']);
     expect(vacancy?.region).toBe('SP');
-    expect(vacancy?.salary.value).toBe(5000);
+    expect(vacancy?.salary?.value).toBe(5000);
     expect(vacancy?.details).toEqual({
       url: 'https://example.test/noticias/prefeitura-exemplo',
       organization: 'Prefeitura de Exemplo',
@@ -117,10 +117,17 @@ describe('IngestVacanciesUseCase', () => {
     );
   });
 
-  it('treats an undisclosed salary as zero', async () => {
+  it('keeps an undisclosed salary unknown instead of turning it into zero', async () => {
     await run(source('source-a', [scraped({ salaryMax: null })]));
 
-    expect(publisher.published[0]?.salary.value).toBe(0);
+    expect(publisher.published[0]?.salary).toBeNull();
+  });
+
+  it('announces a competition whose region was not reported', async () => {
+    const summary = await run(source('source-a', [scraped({ region: null })]));
+
+    expect(summary.published).toBe(1);
+    expect(publisher.published[0]?.region).toBeNull();
   });
 
   describe('what it refuses to announce', () => {

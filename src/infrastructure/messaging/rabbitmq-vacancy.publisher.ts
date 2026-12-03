@@ -22,7 +22,8 @@ export class RabbitMqVacancyPublisher implements IVacancyPublisher {
         job: vacancy.job,
         areas: [...vacancy.areas],
         region: vacancy.region,
-        salary: vacancy.salary.value,
+        // null means "not reported", not zero: the consumer must not filter it out.
+        salary: vacancy.salary?.value ?? null,
         url: vacancy.details.url,
         organization: vacancy.details.organization,
         deadline: vacancy.details.deadline?.toISOString().slice(0, 10),

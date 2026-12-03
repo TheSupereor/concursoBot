@@ -60,12 +60,13 @@ export function parseCebraspeEvent(body: unknown): CebraspeEventDetail {
 const STATES = new Set<string>(REGIONS.filter((region) => region !== 'BR'));
 
 /**
- * Federative unit named in a short name such as "PC PE 26" or "SEFAZ/RJ 25 AUDITOR". Without one
- * the competition is treated as national (federal bodies such as "TCU 25 AUFC"). A state body
- * whose name carries no state ends up national too, which only reaches subscribers who follow
- * every region.
+ * Federative unit named in a short name such as "PC PE 26" or "SEFAZ/RJ 25 AUDITOR", or null
+ * when the name carries none. That covers federal bodies ("TCU 25 AUFC"), which are open in
+ * every state, but also state bodies whose name omits the state; the API does not tell them
+ * apart, so the region is reported as unknown rather than guessed. Either way it reaches every
+ * region.
  */
-export function regionFromName(name: string): string {
+export function regionFromName(name: string): string | null {
   // Accents are removed first, so "SAÚDE" stays one word instead of yielding "SA" and "DE".
   const state = name
     .normalize('NFD')
@@ -73,7 +74,7 @@ export function regionFromName(name: string): string {
     .toUpperCase()
     .split(/[^A-Z]+/)
     .find((token) => STATES.has(token));
-  return state ?? 'BR';
+  return state ?? null;
 }
 
 /** "PC PE 26" → "PC PE": the short name without the trailing year. */

@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { ISubscriberRepository } from '../../../domain/ports/subscriber-repository.port';
 import { Subscriber } from '../../../domain/entities/subscriber';
 import { Vacancy } from '../../../domain/entities/vacancy';
+import { NATIONWIDE } from '../../../domain/value-objects/region';
 import { SubscriberOrmEntity } from '../entities/subscriber.orm-entity';
 import { SubscriberMapper } from '../mappers/subscriber.mapper';
 
@@ -17,28 +18,35 @@ export class MysqlSubscriberRepository implements ISubscriberRepository {
   /**
    * Same rule as `Subscriber.hasInterest`, evaluated by the database so a vacancy does not
    * load every subscriber: the area matches or is QUALQUER, the region matches or is BR, and
-   * the vacancy pays at least the preference's minimum. The join still loads every preference
-   * of each match, so callers get complete aggregates. An integration test checks that this
-   * query and the domain rule agree.
+   * the vacancy pays at least the preference's minimum. A nationwide vacancy or one whose
+   * region is unknown drops the region condition, and an unknown salary drops the salary one.
+   * The join still loads every preference of each match, so callers get complete aggregates.
+   * An integration test checks that this query and the domain rule agree.
    */
   async searchInterestedIn(vacancy: Vacancy): Promise<Subscriber[]> {
+    const conditions = [
+      'matching.subscriberTelegramId = subscriber.telegramId',
+      'matching.area IN (:...areas)',
+    ];
+    const parameters: Record<string, unknown> = {
+      areas: [...vacancy.areas, 'QUALQUER'],
+    };
+    if (vacancy.region !== null && !vacancy.isNationwide) {
+      conditions.push('matching.region IN (:...regions)');
+      parameters.regions = [vacancy.region, NATIONWIDE];
+    }
+    if (vacancy.salary !== null) {
+      conditions.push('matching.minimumSalary <= :salary');
+      parameters.salary = vacancy.salary.value;
+    }
+
     const rows = await this.ormRepository
       .createQueryBuilder('subscriber')
       .leftJoinAndSelect('subscriber.preferences', 'preference')
       .where('subscriber.isActive = :active', { active: true })
       .andWhere(
-        `EXISTS (
-          SELECT 1 FROM preferences matching
-          WHERE matching.subscriberTelegramId = subscriber.telegramId
-            AND matching.area IN (:...areas)
-            AND matching.region IN (:...regions)
-            AND matching.minimumSalary <= :salary
-        )`,
-        {
-          areas: [...vacancy.areas, 'QUALQUER'],
-          regions: [vacancy.region, 'BR'],
-          salary: vacancy.salary.value,
-        },
+        `EXISTS (SELECT 1 FROM preferences matching WHERE ${conditions.join(' AND ')})`,
+        parameters,
       )
       .getMany();
 

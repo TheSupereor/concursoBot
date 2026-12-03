@@ -33,8 +33,18 @@ describe('MysqlSubscriberRepository (integration)', () => {
   });
 
   describe('searchInterestedIn', () => {
-    const vacancy = (area: string | string[], region: string, salary: number) =>
-      new Vacancy('v1', 'Role', area, region, new Salary(salary));
+    const vacancy = (
+      area: string | string[],
+      region: string | null,
+      salary: number | null,
+    ) =>
+      new Vacancy(
+        'v1',
+        'Role',
+        area,
+        region,
+        salary === null ? null : new Salary(salary),
+      );
 
     it('returns only active subscribers with a preference that matches', async () => {
       const match = new Subscriber('match', true);
@@ -67,6 +77,20 @@ describe('MysqlSubscriberRepository (integration)', () => {
       );
 
       expect(found?.getPreferences()).toHaveLength(2);
+    });
+
+    it('reaches a regional subscriber with a nationwide competition or one of unknown region and salary', async () => {
+      const regional = new Subscriber('regional', true);
+      regional.addPreference(pref('TI', 'SP', 9000));
+      await repository.save(regional);
+
+      for (const v of [vacancy('TI', 'BR', 9500), vacancy('TI', null, null)]) {
+        const found = await repository.searchInterestedIn(v);
+        expect(found.map((s) => s.telegramId)).toEqual(['regional']);
+      }
+      expect(
+        await repository.searchInterestedIn(vacancy('TI', 'RJ', null)),
+      ).toEqual([]);
     });
 
     it('returns each subscriber once even when several preferences match', async () => {
@@ -111,8 +135,10 @@ describe('MysqlSubscriberRepository (integration)', () => {
       let compared = 0;
       // A vacancy can belong to several areas; 'Geral' matches no preference but QUALQUER.
       for (const area of [['TI'], ['SAUDE'], ['Geral'], ['EDUCACAO', 'TI']]) {
-        for (const region of ['SP', 'RJ', 'AC']) {
-          for (const salary of [0, 1000, 5000, 8000, 9000]) {
+        // BR is a nationwide competition and null one whose region was not reported; a null
+        // salary was not published. Both kinds must reach subscribers they would otherwise miss.
+        for (const region of ['SP', 'RJ', 'AC', 'BR', null]) {
+          for (const salary of [null, 0, 1000, 5000, 8000, 9000]) {
             const v = vacancy(area, region, salary);
             const expected = subscribers
               .filter((s) => s.hasInterest(v))
@@ -124,17 +150,17 @@ describe('MysqlSubscriberRepository (integration)', () => {
               .sort();
 
             expect({
-              vacancy: `${area.join('+')}/${region}/${salary}`,
+              vacancy: `${area.join('+')}/${String(region)}/${String(salary)}`,
               actual,
             }).toEqual({
-              vacancy: `${area.join('+')}/${region}/${salary}`,
+              vacancy: `${area.join('+')}/${String(region)}/${String(salary)}`,
               actual: expected,
             });
             compared++;
           }
         }
       }
-      expect(compared).toBe(60);
+      expect(compared).toBe(120);
     });
   });
 

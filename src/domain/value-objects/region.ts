@@ -1,4 +1,9 @@
-/** BR means nationwide; the others are the 27 Brazilian federative units. */
+/**
+ * BR means the whole country: a preference for every region, or a competition open in every
+ * state. The others are the 27 Brazilian federative units.
+ */
+export const NATIONWIDE = 'BR';
+
 export const REGIONS = [
   'BR',
   'AC',
