@@ -17,6 +17,10 @@ const config = (enabledSources: string[]): AppConfig =>
         siteUrl: 'https://cebraspe.example.test',
         requestDelayMs: 0,
       },
+      cesgranrio: {
+        apiUrl: 'https://cesgranrio.example.test/wp-json/wp/v2/concurso',
+        maxAgeDays: 30,
+      },
       selecao: {
         baseUrls: {
           selecon: ['https://selecon.example.test'],

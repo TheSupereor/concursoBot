@@ -40,6 +40,12 @@ export interface AppConfig {
       /** Pause between two requests to the API. */
       readonly requestDelayMs: number;
     };
+    readonly cesgranrio: {
+      /** The `concurso` collection of its WordPress REST API. */
+      readonly apiUrl: string;
+      /** Posts published longer ago than this are not announced. */
+      readonly maxAgeDays: number;
+    };
     /** The selecao.net.br platform, used by several organizers. */
     readonly selecao: {
       /** Each organizer's hosts on the platform, as origins (the pages link from the root). */
@@ -60,7 +66,12 @@ export interface AppConfig {
 const DEV_RABBITMQ_URL = 'amqp://guest:guest@localhost:5672';
 
 /** Vacancy sources the application knows how to read. */
-export const KNOWN_VACANCY_SOURCES = ['cebraspe', 'selecon', 'ibfc'] as const;
+export const KNOWN_VACANCY_SOURCES = [
+  'cebraspe',
+  'selecon',
+  'ibfc',
+  'cesgranrio',
+] as const;
 
 /** Organizers whose competitions are listed on the selecao.net.br platform. */
 export type SelecaoOrganizer = 'selecon' | 'ibfc';
@@ -68,7 +79,12 @@ export type SelecaoOrganizer = 'selecon' | 'ibfc';
 /** How each source is named to subscribers (the exam organizer behind it). */
 export const VACANCY_SOURCE_NAMES: Readonly<
   Record<(typeof KNOWN_VACANCY_SOURCES)[number], string>
-> = { cebraspe: 'Cebraspe', selecon: 'Selecon', ibfc: 'IBFC' };
+> = {
+  cebraspe: 'Cebraspe',
+  selecon: 'Selecon',
+  ibfc: 'IBFC',
+  cesgranrio: 'Cesgranrio',
+};
 
 /** Selecon runs one host for Rio de Janeiro and one for Mato Grosso. */
 const DEFAULT_SELECON_BASE_URLS =
@@ -135,6 +151,11 @@ const envSchema = databaseEnvSchema
       .default('https://apis.cebraspe.org.br/cebraspe'),
     CEBRASPE_SITE_URL: z.string().min(1).default('https://www.cebraspe.org.br'),
     CEBRASPE_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
+    CESGRANRIO_API_URL: z
+      .string()
+      .min(1)
+      .default('https://www.cesgranrio.org.br/wp-json/wp/v2/concurso'),
+    CESGRANRIO_MAX_AGE_DAYS: z.coerce.number().int().positive().default(30),
     SELECON_BASE_URLS: z.string().min(1).default(DEFAULT_SELECON_BASE_URLS),
     IBFC_BASE_URLS: z.string().min(1).default(DEFAULT_IBFC_BASE_URLS),
     SELECAO_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
@@ -269,6 +290,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
         apiUrl: e.CEBRASPE_API_URL,
         siteUrl: e.CEBRASPE_SITE_URL,
         requestDelayMs: e.CEBRASPE_REQUEST_DELAY_MS,
+      },
+      cesgranrio: {
+        apiUrl: e.CESGRANRIO_API_URL,
+        maxAgeDays: e.CESGRANRIO_MAX_AGE_DAYS,
       },
       selecao: {
         baseUrls: {

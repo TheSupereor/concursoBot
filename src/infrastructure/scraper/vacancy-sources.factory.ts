@@ -2,6 +2,7 @@ import axios from 'axios';
 import { IVacancySource } from '../../application/ports/vacancy-source.port';
 import { AppConfig, SelecaoOrganizer } from '../../shared/config/app.config';
 import { CEBRASPE_SOURCE_ID, CebraspeSource } from './cebraspe.source';
+import { CESGRANRIO_SOURCE_ID, CesgranrioSource } from './cesgranrio.source';
 import { RobotsPolicy } from './robots-policy';
 import {
   IBFC_SOURCE_ID,
@@ -53,6 +54,16 @@ function createCebraspeSource(config: AppConfig): IVacancySource {
   );
 }
 
+function createCesgranrioSource(config: AppConfig): IVacancySource {
+  const { userAgent } = config.scraper;
+  const { apiUrl, maxAgeDays } = config.scraper.cesgranrio;
+
+  return new CesgranrioSource(
+    { apiUrl, userAgent, timeoutMs: REQUEST_TIMEOUT_MS, maxAgeDays },
+    createRobotsPolicy(new URL(apiUrl).origin, userAgent),
+  );
+}
+
 function createSelecaoSource(
   config: AppConfig,
   organizer: SelecaoOrganizer,
@@ -79,6 +90,8 @@ export function createVacancySources(config: AppConfig): IVacancySource[] {
     switch (id) {
       case CEBRASPE_SOURCE_ID:
         return createCebraspeSource(config);
+      case CESGRANRIO_SOURCE_ID:
+        return createCesgranrioSource(config);
       case SELECON_SOURCE_ID:
       case IBFC_SOURCE_ID:
         return createSelecaoSource(config, id);

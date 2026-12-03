@@ -30,6 +30,10 @@ const config = (enabledSources) => ({
       siteUrl: 'https://www.cebraspe.org.br',
       requestDelayMs: 1000,
     },
+    cesgranrio: {
+      apiUrl: 'https://www.cesgranrio.org.br/wp-json/wp/v2/concurso',
+      maxAgeDays: 30,
+    },
     selecao: {
       baseUrls: {
         selecon: [
@@ -92,6 +96,25 @@ const selecaoChecks = (hosts) => (vacancies) => [
     'every competition has an organization',
     ratio(vacancies, (v) => v.organization.length > 0) === 1,
     ratio(vacancies, (v) => v.organization.length > 0),
+  ],
+];
+// Cesgranrio announces only recent posts, so an empty result is normal; the adapter validates the
+// answer itself and throws when the API changes.
+CHECKS.cesgranrio = (vacancies) => [
+  ['the API answered in the known format', true, `${vacancies.length}`],
+  [
+    'every competition links to its page',
+    ratio(vacancies, (v) =>
+      v.url.startsWith('https://www.cesgranrio.org.br/concurso/'),
+    ) === 1,
+    ratio(vacancies, (v) =>
+      v.url.startsWith('https://www.cesgranrio.org.br/concurso/'),
+    ),
+  ],
+  [
+    'every reported region is valid',
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)) === 1,
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)),
   ],
 ];
 CHECKS.selecon = selecaoChecks(
