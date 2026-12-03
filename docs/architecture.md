@@ -154,6 +154,6 @@ See [ADR 0009](adr/0009-architecture-rules-in-ci.md). The rules live in
 
 ## Known limitations
 
-See the README. In short: competitions come from a few exam organizers (Cebraspe, Selecon, IBFC and
-Cesgranrio so far, [ADR 0015](adr/0015-official-vacancy-sources.md)), so many small municipal competitions are not
+See the README. In short: competitions come from a few exam organizers (Cebraspe, Selecon, IBFC,
+Cesgranrio and Instituto AOCP so far, [ADR 0015](adr/0015-official-vacancy-sources.md)), so many small municipal competitions are not
 covered, and most organizers publish no salary or state, which are then unknown.

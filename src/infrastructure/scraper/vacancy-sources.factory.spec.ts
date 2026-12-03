@@ -21,6 +21,10 @@ const config = (enabledSources: string[]): AppConfig =>
         apiUrl: 'https://cesgranrio.example.test/wp-json/wp/v2/concurso',
         maxAgeDays: 30,
       },
+      aocp: {
+        siteUrl: 'https://aocp.example.test',
+        requestDelayMs: 0,
+      },
       selecao: {
         baseUrls: {
           selecon: ['https://selecon.example.test'],

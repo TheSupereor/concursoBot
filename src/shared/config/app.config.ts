@@ -46,6 +46,12 @@ export interface AppConfig {
       /** Posts published longer ago than this are not announced. */
       readonly maxAgeDays: number;
     };
+    readonly aocp: {
+      /** Public site of Instituto AOCP; its JSON API lives under /api. */
+      readonly siteUrl: string;
+      /** Pause between two requests to the API. */
+      readonly requestDelayMs: number;
+    };
     /** The selecao.net.br platform, used by several organizers. */
     readonly selecao: {
       /** Each organizer's hosts on the platform, as origins (the pages link from the root). */
@@ -71,6 +77,7 @@ export const KNOWN_VACANCY_SOURCES = [
   'selecon',
   'ibfc',
   'cesgranrio',
+  'aocp',
 ] as const;
 
 /** Organizers whose competitions are listed on the selecao.net.br platform. */
@@ -84,6 +91,7 @@ export const VACANCY_SOURCE_NAMES: Readonly<
   selecon: 'Selecon',
   ibfc: 'IBFC',
   cesgranrio: 'Cesgranrio',
+  aocp: 'Instituto AOCP',
 };
 
 /** Selecon runs one host for Rio de Janeiro and one for Mato Grosso. */
@@ -156,6 +164,11 @@ const envSchema = databaseEnvSchema
       .min(1)
       .default('https://www.cesgranrio.org.br/wp-json/wp/v2/concurso'),
     CESGRANRIO_MAX_AGE_DAYS: z.coerce.number().int().positive().default(30),
+    AOCP_SITE_URL: z
+      .string()
+      .min(1)
+      .default('https://www.institutoaocp.org.br'),
+    AOCP_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
     SELECON_BASE_URLS: z.string().min(1).default(DEFAULT_SELECON_BASE_URLS),
     IBFC_BASE_URLS: z.string().min(1).default(DEFAULT_IBFC_BASE_URLS),
     SELECAO_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
@@ -294,6 +307,10 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       cesgranrio: {
         apiUrl: e.CESGRANRIO_API_URL,
         maxAgeDays: e.CESGRANRIO_MAX_AGE_DAYS,
+      },
+      aocp: {
+        siteUrl: e.AOCP_SITE_URL,
+        requestDelayMs: e.AOCP_REQUEST_DELAY_MS,
       },
       selecao: {
         baseUrls: {

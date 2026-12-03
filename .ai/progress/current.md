@@ -11,7 +11,7 @@
 - **Notificações** — envio de vagas com rate limit (Bottleneck 35ms), idempotência via `notification_logs`
 - **Filtro de salário** — definição de salário mínimo global por preferências
 - **Domain** — entidades Subscriber, Vacancy, Value Objects Salary e Preference
-- **Fontes de vagas** — Cebraspe (API JSON), Selecon e IBFC (HTML da plataforma selecao.net.br, issue #33), Cesgranrio (API REST do WordPress, issue #34). O PCI Concursos foi removido porque os termos de uso proíbem scraping (ADR 0016); as próximas bancas estão nas issues do mapa "vacancy sources from exam organizers".
+- **Fontes de vagas** — Cebraspe (API JSON), Selecon e IBFC (HTML da plataforma selecao.net.br, issue #33), Cesgranrio (API REST do WordPress, issue #34), Instituto AOCP (API JSON, issue #35). O PCI Concursos foi removido porque os termos de uso proíbem scraping (ADR 0016); as próximas bancas estão nas issues do mapa "vacancy sources from exam organizers".
 
 ## Resolvido recentemente (sessão atual)
 
@@ -37,7 +37,7 @@
 ## Próximos passos sugeridos
 
 1. Desabilitar `synchronize: true` antes do primeiro deploy em produção
-2. Novas bancas na ordem do ADR 0015: AOCP, Consulplan, IBADE (Selecon, IBFC e Cesgranrio já entraram)
+2. Novas bancas na ordem do ADR 0015: Consulplan, IBADE (Selecon, IBFC, Cesgranrio e AOCP já entraram)
 3. Health check endpoint (`GET /health`)
 4. Modo pausa de notificações (`/pausar`)
 5. Resumo diário (digest) em vez de alerta imediato por vaga

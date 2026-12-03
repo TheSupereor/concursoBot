@@ -121,6 +121,10 @@ because most of these organizers publish neither.
    dates, so "new" means in progress and published within `CESGRANRIO_MAX_AGE_DAYS` (default 30);
    entrance exams, school admissions and certification exams are filtered out by title. The site's
    cache ignores the query string, so the source requests the plain address (the ten newest posts).
+   ~~Instituto AOCP~~ Done: source id `aocp`, on the JSON API behind its site (`/api/concursos`,
+   statuses `NEW` and `SUBSCRIBE`). The status flag is stale, so openness comes from the
+   registration deadline; suspended competitions are marked cancelled. Roles, salary and openings
+   are always empty in the API.
 2. When the DOU portal is back: the project owner creates an INLABS account and reads its terms of use;
    then measure on a few weeks of real XML what share of notices open competitions and what rules extract.
 3. Implement the DOU source behind a flag, with a fixture-based parser and a catch-up by date.

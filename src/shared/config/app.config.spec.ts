@@ -111,7 +111,7 @@ describe('scraper configuration', () => {
 
   it('enables every source and polite defaults in development', () => {
     expect(loadConfig(base()).scraper).toEqual({
-      enabledSources: ['cebraspe', 'selecon', 'ibfc', 'cesgranrio'],
+      enabledSources: ['cebraspe', 'selecon', 'ibfc', 'cesgranrio', 'aocp'],
       intervalMinutes: 60,
       runOnStart: false,
       userAgent:
@@ -124,6 +124,10 @@ describe('scraper configuration', () => {
       cesgranrio: {
         apiUrl: 'https://www.cesgranrio.org.br/wp-json/wp/v2/concurso',
         maxAgeDays: 30,
+      },
+      aocp: {
+        siteUrl: 'https://www.institutoaocp.org.br',
+        requestDelayMs: 1000,
       },
       selecao: {
         baseUrls: {
@@ -148,6 +152,19 @@ describe('scraper configuration', () => {
     expect(config.scraper.cesgranrio).toEqual({
       apiUrl: 'http://localhost:9994/wp-json/wp/v2/concurso',
       maxAgeDays: 7,
+    });
+  });
+
+  it('reads the Instituto AOCP settings', () => {
+    const config = loadConfig({
+      ...base(),
+      AOCP_SITE_URL: 'http://localhost:9993',
+      AOCP_REQUEST_DELAY_MS: '0',
+    });
+
+    expect(config.scraper.aocp).toEqual({
+      siteUrl: 'http://localhost:9993',
+      requestDelayMs: 0,
     });
   });
 
