@@ -45,21 +45,21 @@ describe('MysqlVacancyRepository (integration)', () => {
   });
 
   it('remembers a registered vacancy', async () => {
-    await repository.register(vacancy(), 'pci-concursos');
+    await repository.register(vacancy(), 'cebraspe');
 
     expect(await repository.exists('id-1')).toBe(true);
     expect(await repository.exists('id-2')).toBe(false);
   });
 
   it('stores what is needed to understand the vacancy later', async () => {
-    await repository.register(vacancy(), 'pci-concursos');
+    await repository.register(vacancy(), 'cebraspe');
 
     const row = await db.dataSource
       .getRepository(VacancyOrmEntity)
       .findOneByOrFail({ id: 'id-1' });
 
     expect(row).toMatchObject({
-      source: 'pci-concursos',
+      source: 'cebraspe',
       url: 'https://example.test/noticias/prefeitura-exemplo',
       job: 'Analista de Sistemas',
       organization: 'Prefeitura de Exemplo',
@@ -74,7 +74,7 @@ describe('MysqlVacancyRepository (integration)', () => {
   it('accepts a vacancy without optional details', async () => {
     await repository.register(
       new Vacancy('bare', 'Role', 'OUTROS', 'MG', new Salary(0)),
-      'pci-concursos',
+      'cebraspe',
     );
 
     const row = await db.dataSource
@@ -88,10 +88,10 @@ describe('MysqlVacancyRepository (integration)', () => {
   });
 
   it('treats registering the same vacancy twice as a no-op', async () => {
-    await repository.register(vacancy(), 'pci-concursos');
+    await repository.register(vacancy(), 'cebraspe');
 
     await expect(
-      repository.register(vacancy(), 'pci-concursos'),
+      repository.register(vacancy(), 'cebraspe'),
     ).resolves.toBeUndefined();
     expect(
       await db.dataSource
@@ -103,7 +103,7 @@ describe('MysqlVacancyRepository (integration)', () => {
   it('keeps a single row when the same vacancy is registered concurrently', async () => {
     await Promise.all(
       Array.from({ length: 10 }, () =>
-        repository.register(vacancy(), 'pci-concursos'),
+        repository.register(vacancy(), 'cebraspe'),
       ),
     );
 

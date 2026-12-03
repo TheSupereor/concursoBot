@@ -1,7 +1,7 @@
 // Reads the real vacancy sources once and checks that the adapters still understand them.
 //
-// The sources are not documented APIs: PCI Concursos is an HTML page and Cebraspe an internal
-// JSON API, and both can change without notice. The previous scraper stayed silently broken for
+// The sources are not documented APIs (Cebraspe's is the internal JSON API behind its website),
+// so they can change without notice. The previous scraper stayed silently broken for
 // months because nothing watched it. This runs weekly in CI (.github/workflows/scraper-health.yml)
 // and can be run by hand:
 //
@@ -13,7 +13,6 @@ const {
   createVacancySources,
 } = require('../dist/infrastructure/scraper/vacancy-sources.factory.js');
 const { isRegion } = require('../dist/domain/value-objects/region.js');
-const { classifyAreas } = require('../dist/domain/services/area-classifier.js');
 const {
   KNOWN_VACANCY_SOURCES,
 } = require('../dist/shared/config/app.config.js');
@@ -24,7 +23,6 @@ const config = (enabledSources) => ({
     userAgent:
       process.env.SCRAPER_USER_AGENT ||
       'RadarConcursosBot/1.0 (+https://github.com/TheSupereor/concursoBot)',
-    pci: { baseUrl: 'https://www.pciconcursos.com.br', pageDelayMs: 2000 },
     cebraspe: {
       apiUrl: 'https://apis.cebraspe.org.br/cebraspe',
       siteUrl: 'https://www.cebraspe.org.br',
@@ -36,38 +34,10 @@ const config = (enabledSources) => ({
 const ratio = (items, predicate) =>
   items.length === 0 ? 1 : items.filter(predicate).length / items.length;
 
-// What "healthy" means differs by source. PCI lists hundreds of vacancies; Cebraspe lists only
-// the competitions announced or open right now, which can legitimately be none: its format is
-// validated by the adapter itself, which throws when the API changes.
+// What "healthy" means differs by source. Cebraspe lists only the competitions announced or open
+// right now, which can legitimately be none: its format is validated by the adapter itself,
+// which throws when the API changes.
 const CHECKS = {
-  'pci-concursos': (vacancies) => [
-    ['at least 20 vacancies', vacancies.length >= 20, `${vacancies.length}`],
-    [
-      'every vacancy has a link',
-      ratio(vacancies, (v) => v.url.startsWith('http')) === 1,
-      ratio(vacancies, (v) => v.url.startsWith('http')),
-    ],
-    [
-      '95% have a valid region',
-      ratio(vacancies, (v) => isRegion(v.region)) >= 0.95,
-      ratio(vacancies, (v) => isRegion(v.region)),
-    ],
-    [
-      'half state a salary',
-      ratio(vacancies, (v) => v.salaryMax !== null) >= 0.5,
-      ratio(vacancies, (v) => v.salaryMax !== null),
-    ],
-    [
-      '80% have a deadline',
-      ratio(vacancies, (v) => v.deadline !== null) >= 0.8,
-      ratio(vacancies, (v) => v.deadline !== null),
-    ],
-    [
-      'some are classified in an area',
-      ratio(vacancies, (v) => classifyAreas(v)[0] !== 'OUTROS') >= 0.2,
-      ratio(vacancies, (v) => classifyAreas(v)[0] !== 'OUTROS'),
-    ],
-  ],
   cebraspe: (vacancies) => [
     ['the API answered in the known format', true, `${vacancies.length}`],
     [

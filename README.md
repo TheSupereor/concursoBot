@@ -34,17 +34,17 @@ Architecture: hexagonal (ports and adapters) with a pure domain layer, enforced 
 
 Legend: ✅ done · 🚧 in progress · 📋 planned
 
-| Phase                            | Status | Scope                                                                                                                                                                                     |
-| -------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0. Baseline and repo hygiene     | ✅     | CI, license, commit conventions, Dockerfile, README                                                                                                                                       |
-| 1. Critical fixes                | ✅     | 9 of 9 fixes done. Billing, idempotency and messaging bugs, each with a regression test                                                                                                   |
-| 2. Architecture and code quality | ✅     | Naming, persistence layer, domain model, validated config and modules, strict TypeScript and lint, architecture rules in CI, docs and ADRs                                                |
-| 3. Messaging and data            | ✅     | Retry queues, migrations, matching in SQL, transactional saves. Vacancy persistence moves to phase 4 with the scraper                                                                     |
-| 4. Vacancy sources               | ✅     | PCI listing parser, ingestion pipeline with persisted vacancies, polite runtime (robots.txt, locking, weekly layout check). The source policy has one open question before charging users |
-| 5. Testing and CI                | ✅     | Coverage thresholds per layer, bot handlers tested, smoke test and integration tests in CI, dependency audit, CodeQL, automated releases                                                  |
-| 6. Security, GDPR and operations | 📋     | Hardened image, health checks, metrics, data export/erasure                                                                                                                               |
-| 7. Documentation                 | 📋     | Architecture docs, ADRs in English, demo                                                                                                                                                  |
-| 8. Product features              | 📋     | Pause mode, digest, i18n, billing portal                                                                                                                                                  |
+| Phase                            | Status | Scope                                                                                                                                                                                   |
+| -------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Baseline and repo hygiene     | ✅     | CI, license, commit conventions, Dockerfile, README                                                                                                                                     |
+| 1. Critical fixes                | ✅     | 9 of 9 fixes done. Billing, idempotency and messaging bugs, each with a regression test                                                                                                 |
+| 2. Architecture and code quality | ✅     | Naming, persistence layer, domain model, validated config and modules, strict TypeScript and lint, architecture rules in CI, docs and ADRs                                              |
+| 3. Messaging and data            | ✅     | Retry queues, migrations, matching in SQL, transactional saves. Vacancy persistence moves to phase 4 with the scraper                                                                   |
+| 4. Vacancy sources               | ✅     | PCI listing parser, ingestion pipeline with persisted vacancies, polite runtime (robots.txt, locking, weekly layout check). PCI was later removed: its terms forbid scraping (ADR 0016) |
+| 5. Testing and CI                | ✅     | Coverage thresholds per layer, bot handlers tested, smoke test and integration tests in CI, dependency audit, CodeQL, automated releases                                                |
+| 6. Security, GDPR and operations | 📋     | Hardened image, health checks, metrics, data export/erasure                                                                                                                             |
+| 7. Documentation                 | 📋     | Architecture docs, ADRs in English, demo                                                                                                                                                |
+| 8. Product features              | 📋     | Pause mode, digest, i18n, billing portal                                                                                                                                                |
 
 ### Launch milestones
 
@@ -56,6 +56,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ### What changed recently
 
+- **PCI Concursos removed.** Its terms of use forbid scraping, so the source is gone (it stays in git history) and every source must now pass a terms-of-use check, not only `robots.txt` (ADR 0016). The same check ruled out FGV and Quadrix. Coverage drops until the next exam organizers are added: Selecon and IBFC, Cesgranrio, AOCP, Consulplan and IBADE, in that order (ADR 0015). The smoke test now reads a fake Cebraspe API.
 - **New source: Cebraspe**, one of the largest exam organizers, read from the JSON API behind its website instead of HTML. Competitions just announced or open for registration become alerts, with roles, total openings, maximum salary and registration deadline, and a link to the organizer's page. Every response is validated, so a format change fails loudly instead of yielding nothing, and the weekly live check now covers both sources. This is the first step away from depending on a commercial aggregator (ADR 0015).
 - Phase 0 complete: Docker image and full-stack compose file, GitHub Actions pipeline, Conventional Commits, secret scanning.
 - Phase 1 complete: new users start inactive, atomic notification idempotency, delivery failures propagate to retries and the DLQ, a single RabbitMQ topology, idempotent Stripe webhooks with the Telegram id on the subscription, and escaped HTML alerts.
@@ -77,9 +78,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ## Data sources and fair use
 
-Vacancies come from public listings on third-party sites. The scraper identifies itself, obeys `robots.txt`, limits its request rate and reads only listing metadata, and every alert links back to the source. Nothing is scraped in production unless an operator enables it with `SCRAPER_ENABLED_SOURCES`.
-
-**Before charging users, get the source's permission or switch to sources that allow reuse** (see [ADR 0013](docs/adr/0013-vacancy-source-policy.md)).
+Competitions come from the exam organizers that run them, today Cebraspe. A source is added only when its `robots.txt` allows the path, it accepts the bot's identifying User-Agent and its terms of use do not forbid automated reading ([ADR 0016](docs/adr/0016-terms-of-use-gate.md)); blocks are never worked around. The reader identifies itself, limits its request rate and reads only listing metadata, and every alert links back to the organizer. Nothing is read in production unless an operator enables it with `SCRAPER_ENABLED_SOURCES`.
 
 ## Known limitations
 
@@ -88,8 +87,8 @@ Vacancies come from public listings on third-party sites. The scraper identifies
 These are known issues in the current code and are scheduled in the phases above:
 
 - Bot command replies still use legacy Markdown and Portuguese strings are inline (i18n comes later).
-- Listings titled "Vários Cargos" (about 40% of a regional page) carry no role information, so they only reach subscribers who follow any area.
-- The PCI Concursos data is fine for development and a closed beta, but reusing it in a paid product needs the site's permission (ADR 0013).
+- **Coverage is limited to one exam organizer (Cebraspe)** until the next sources land; small municipal competitions are not covered.
+- Competitions with no published salary or state are currently matched as salary 0 and as national; the fix is planned before the next organizers (ADR 0015).
 - Test coverage is limited to the domain and one use case.
 
 ## Getting started

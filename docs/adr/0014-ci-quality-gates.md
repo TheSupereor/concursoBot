@@ -13,14 +13,14 @@ the same checks a developer runs locally.
 Every pull request and every push to `main` runs these jobs, and each exists because of a failure
 that happened or a guarantee the project makes:
 
-| Job                                           | What it guards                                                                                                                                                                |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint, typecheck, test, build                  | Prettier, strict ESLint, strict TypeScript, **architecture rules**, unit tests with **coverage thresholds per layer**, the production build, and the dependency audit         |
-| Integration tests (MySQL)                     | Repositories against a real database built by the migrations: SQL matching versus the domain rule, concurrent idempotency claims, the job lock                                |
-| End-to-end smoke test                         | The real application against real MySQL and RabbitMQ, with fake Telegram and fake PCI Concursos: the whole flow, retries through the TTL queues, dead-lettering, `robots.txt` |
-| Docker image builds                           | The image still builds                                                                                                                                                        |
-| Conventional PR title, README or docs updated | History and documentation stay honest                                                                                                                                         |
-| Secret scan, CodeQL (also weekly)             | No secrets in history; static security analysis                                                                                                                               |
+| Job                                           | What it guards                                                                                                                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lint, typecheck, test, build                  | Prettier, strict ESLint, strict TypeScript, **architecture rules**, unit tests with **coverage thresholds per layer**, the production build, and the dependency audit          |
+| Integration tests (MySQL)                     | Repositories against a real database built by the migrations: SQL matching versus the domain rule, concurrent idempotency claims, the job lock                                 |
+| End-to-end smoke test                         | The real application against real MySQL and RabbitMQ, with fake Telegram and a fake Cebraspe API: the whole flow, retries through the TTL queues, dead-lettering, `robots.txt` |
+| Docker image builds                           | The image still builds                                                                                                                                                         |
+| Conventional PR title, README or docs updated | History and documentation stay honest                                                                                                                                          |
+| Secret scan, CodeQL (also weekly)             | No secrets in history; static security analysis                                                                                                                                |
 
 Two more workflows run on their own: a **weekly scraper check** against the live site (the page is
 not an API and its layout changes without notice) and **release-please**, which keeps a release pull

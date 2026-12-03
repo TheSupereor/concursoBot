@@ -1,5 +1,5 @@
 // End-to-end smoke test: the real app process against real MySQL and RabbitMQ, with a fake
-// Telegram Bot API server. It walks the whole product flow: /start, paid webhook, preferences
+// Telegram Bot API server and a fake Cebraspe API. It walks the whole product flow: /start, paid webhook, preferences
 // through button callbacks, vacancy delivery, idempotency and dead-lettering.
 //
 // Prerequisites (run from the repository root):
@@ -14,7 +14,7 @@ const Stripe = require(path.join(root, 'node_modules', 'stripe'));
 const assert = require('assert');
 
 const BOT_PORT = 9999;
-const PCI_PORT = 9998;
+const SOURCE_PORT = 9998;
 const APP_PORT = 3100;
 const WEBHOOK_SECRET = 'whsec_smoke';
 // Isolated resources, so the smoke test never touches data from a manual run.
@@ -30,9 +30,10 @@ let updateId = 1;
 const chat = { id: USER, type: 'private' };
 const from = { id: USER, is_bot: false, first_name: 'Tester' };
 
-// ---- fake PCI Concursos: robots.txt and regional listings (same markup as the real site)
-const pciRequests = []; // { path, userAgent }
-let pciShowsTiVacancy = false; // flipped by the script once the subscriber is ready
+// ---- fake Cebraspe API: robots.txt, phase listings and competition details (same JSON shape as
+// the real API, see src/infrastructure/scraper/__fixtures__/cebraspe-api.json)
+const sourceRequests = []; // { path, userAgent }
+let sourceShowsTiCompetition = false; // flipped by the script once the subscriber is ready
 
 const brDate = (daysFromNow) => {
   const d = new Date(Date.now() + daysFromNow * 86400000);
@@ -42,108 +43,68 @@ const brDate = (daysFromNow) => {
   );
 };
 
-const listingItem = ({
-  slug,
-  org,
-  title,
-  uf,
-  summary,
-  roles,
-  education,
-  deadline,
-}) =>
-  '<div class="ca"><a href="http://localhost:' +
-  PCI_PORT +
-  '/noticias/' +
-  slug +
-  '" title="' +
-  title +
-  '">' +
-  org +
-  '</a>' +
-  '<div class="cc">' +
-  uf +
-  '</div>' +
-  '<div class="cd">' +
-  summary +
-  '<br><span>' +
-  roles +
-  '<br><span>' +
-  education +
-  '</span></span></div>' +
-  '<div class="ce"><span>' +
-  deadline +
-  '</span></div></div>';
+const summary = (eventoURL, eventoNomeAbreviado, vagas, salario) => ({
+  eventoNomeAbreviado,
+  eventoURL,
+  eventoTotalVagas: vagas,
+  eventoSalarioMaximo: salario,
+});
 
-const listingFor = (region) => {
-  const items = [
-    // generic "Varios Cargos" listing: classified OUTROS, only reaches QUALQUER subscribers
-    listingItem({
-      slug: 'generic-' + region,
-      org: 'Prefeitura Generica ' + region,
-      title: 'Prefeitura Generica abre concurso',
-      uf: 'SP',
-      summary: '10 vagas até R$ 2.000,00',
-      roles: 'Vários Cargos',
-      education: 'Médio',
-      deadline: brDate(30),
-    }),
-    listingItem({
-      slug: 'cancelled-' + region,
-      org: 'Prefeitura Cancelada ' + region,
-      title: 'Concurso cancelado',
-      uf: 'SP',
-      summary: '5 vagas até R$ 9.000,00',
-      roles: 'Analista de Sistemas',
-      education: 'Superior',
-      deadline: 'Cancelado',
-    }),
-    listingItem({
-      slug: 'expired-' + region,
-      org: 'Prefeitura Encerrada ' + region,
-      title: 'Inscricoes encerradas',
-      uf: 'SP',
-      summary: '5 vagas até R$ 9.000,00',
-      roles: 'Analista de Sistemas',
-      education: 'Superior',
-      deadline: brDate(-1),
-    }),
+const TI_COMPETITION = summary(
+  'CAMARA_SMOKE_MG_26',
+  'CAMARA SMOKE MG 26',
+  '2',
+  6500,
+);
+
+const phase = (name) => {
+  const eventos = [
+    // no role in the name or the details: classified OUTROS, only reaches QUALQUER subscribers
+    summary('GENERICA_SMOKE_SP_26', 'PREFEITURA GENERICA SP 26', '10', 2000),
+    // registration already closed: read, never announced
+    summary('ENCERRADO_SMOKE_SP_26', 'ENCERRADO SMOKE SP 26', '5', 9000),
+    // robots.txt forbids its details: still listed, never asked for
+    summary('BLOQUEADO_SMOKE_SP_26', 'BLOQUEADO SMOKE SP 26', '3', 7000),
   ];
-  if (pciShowsTiVacancy && region === 'sudeste') {
-    items.push(
-      listingItem({
-        slug: 'camara-smoke',
-        org: 'Câmara de Exemplo Smoke',
-        title: 'Câmara de Exemplo abre vaga para Analista de Sistemas',
-        uf: 'MG',
-        summary: '2 vagas até R$ 6.500,00',
-        roles: 'Analista de Sistemas',
-        education: 'Superior',
-        deadline: brDate(20),
-      }),
-    );
-  }
-  return (
-    '<html><body><div class="da">' + items.join('') + '</div></body></html>'
-  );
+  // The new competition shows up in both phases; it must still be announced once.
+  if (sourceShowsTiCompetition) eventos.push(TI_COMPETITION);
+  return [{ faseEvento: name, eventos }];
 };
 
-const pciSite = http.createServer((req, res) => {
-  pciRequests.push({ path: req.url, userAgent: req.headers['user-agent'] });
+const DETAILS = {
+  GENERICA_SMOKE_SP_26: () => ({
+    periodoInscricao: `de 01/12/2026 a ${brDate(30)}`,
+    eventoCargos: [],
+  }),
+  ENCERRADO_SMOKE_SP_26: () => ({
+    periodoInscricao: `de 01/11/2026 a ${brDate(-1)}`,
+    eventoCargos: [{ area: 'Cargo 1: Analista de Sistemas' }],
+  }),
+  CAMARA_SMOKE_MG_26: () => ({
+    periodoInscricao: `de 01/12/2026 a ${brDate(20)}`,
+    eventoCargos: [{ area: 'Cargo 1: Analista de Sistemas' }],
+  }),
+};
+
+const sourceApi = http.createServer((req, res) => {
+  sourceRequests.push({ path: req.url, userAgent: req.headers['user-agent'] });
+  const json = (body) => {
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify(body));
+  };
   if (req.url === '/robots.txt') {
     res.setHeader('content-type', 'text/plain');
-    // This bot is not welcome in the centro-oeste listing.
     return res.end(
-      'User-agent: *\nAllow: /\n\nUser-agent: RadarConcursosBot\nDisallow: /concursos/centro-oeste/\n',
+      'User-agent: *\nAllow: /\n\nUser-agent: RadarConcursosBot\nDisallow: /cebraspe/eventos/BLOQUEADO\n',
     );
   }
-  const match = /^\/concursos\/([a-z-]+)\/$/.exec(req.url);
-  if (!match) {
-    res.statusCode = 404;
-    return res.end();
-  }
-  res.setHeader('content-type', 'text/html');
-  res.end(listingFor(match[1]));
+  const listing =
+    /^\/cebraspe\/eventos\/tipo\/concursos\/fase\/([a-z-]+)$/.exec(req.url);
+  if (listing) return json(phase(listing[1]));
+  const detail = /^\/cebraspe\/eventos\/(\w+)$/.exec(req.url);
+  if (detail && DETAILS[detail[1]]) return json(DETAILS[detail[1]]());
+  res.statusCode = 404;
+  res.end();
 });
 
 const fake = http.createServer((req, res) => {
@@ -244,7 +205,7 @@ const sql = (q) => mysql(SMOKE_DB, q);
     await cleanup.close();
   }
   await new Promise((r) => fake.listen(BOT_PORT, r));
-  await new Promise((r) => pciSite.listen(PCI_PORT, r));
+  await new Promise((r) => sourceApi.listen(SOURCE_PORT, r));
   const env = {
     ...process.env,
     NODE_ENV: 'development',
@@ -258,11 +219,12 @@ const sql = (q) => mysql(SMOKE_DB, q);
     RABBITMQ_QUEUE: SMOKE_QUEUE,
     TELEGRAM_BOT_TOKEN: '123:smoke',
     TELEGRAM_API_ROOT: `http://localhost:${BOT_PORT}`,
-    // The scraper reads the fake site every 6 seconds so the scenario does not have to wait.
-    SCRAPER_ENABLED_SOURCES: 'pci-concursos',
+    // The scraper reads the fake API every 6 seconds so the scenario does not have to wait.
+    SCRAPER_ENABLED_SOURCES: 'cebraspe',
     SCRAPER_INTERVAL_MINUTES: '0.1',
-    PCI_BASE_URL: `http://localhost:${PCI_PORT}`,
-    PCI_PAGE_DELAY_MS: '0',
+    CEBRASPE_API_URL: `http://localhost:${SOURCE_PORT}/cebraspe`,
+    CEBRASPE_SITE_URL: `http://localhost:${SOURCE_PORT}`,
+    CEBRASPE_REQUEST_DELAY_MS: '0',
     STRIPE_SECRET_KEY: 'sk_test_smoke',
     STRIPE_PRICE_ID: 'price_smoke',
     STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
@@ -276,7 +238,7 @@ const sql = (q) => mysql(SMOKE_DB, q);
       app.kill();
     } catch {}
     fake.close();
-    pciSite.close();
+    sourceApi.close();
   };
   try {
     await waitFor(
@@ -485,19 +447,19 @@ const sql = (q) => mysql(SMOKE_DB, q);
     );
     assert.strictEqual(deadLettered, 1);
     assert.strictEqual(dlq.consumerCount, 0);
-    // The scraper has been reading the fake site all along. Until now it offered no IT job for
+    // The scraper has been reading the fake API all along. Until now it offered no IT job for
     // this subscriber; now one appears and must be announced exactly once.
     const alertsBefore = sent.filter((m) =>
-      /Câmara de Exemplo Smoke/.test(m.text),
+      /CAMARA SMOKE MG/.test(m.text),
     ).length;
     assert.strictEqual(alertsBefore, 0);
-    pciShowsTiVacancy = true;
+    sourceShowsTiCompetition = true;
     await waitFor(
-      'scraped vacancy alert',
-      () => sent.some((m) => /Câmara de Exemplo Smoke/.test(m.text)),
+      'scraped competition alert',
+      () => sent.some((m) => /CAMARA SMOKE MG/.test(m.text)),
       30000,
     );
-    const scraped = sent.find((m) => /Câmara de Exemplo Smoke/.test(m.text));
+    const scraped = sent.find((m) => /CAMARA SMOKE MG/.test(m.text));
     assert.strictEqual(scraped.parse_mode, 'HTML');
     assert.ok(scraped.text.includes('Analista de Sistemas'));
     assert.ok(scraped.text.includes('até R$ 6.500,00'));
@@ -505,55 +467,55 @@ const sql = (q) => mysql(SMOKE_DB, q);
     assert.ok(
       scraped.text.includes(
         '<a href="http://localhost:' +
-          PCI_PORT +
-          '/noticias/camara-smoke">Ver edital</a>',
+          SOURCE_PORT +
+          '/concursos/CAMARA_SMOKE_MG_26">Ver edital</a>',
       ),
     );
     assert.strictEqual(
-      sql("select areas from vacancies where url like '%camara-smoke'"),
+      sql("select areas from vacancies where url like '%CAMARA_SMOKE_MG_26'"),
       'TI',
     );
     assert.strictEqual(
-      sql("select source from vacancies where url like '%camara-smoke'"),
-      'pci-concursos',
+      sql("select source from vacancies where url like '%CAMARA_SMOKE_MG_26'"),
+      'cebraspe',
     );
 
-    // Cancelled, expired and generic listings are read but never announced to this subscriber.
-    assert.ok(
-      !sent.some((m) => /Prefeitura (Cancelada|Encerrada)/.test(m.text)),
-    );
+    // Closed, generic and robots-blocked competitions are read but never announced to this
+    // subscriber, and a closed one is not even recorded.
+    assert.ok(!sent.some((m) => /(ENCERRADO|BLOQUEADO) SMOKE/.test(m.text)));
     assert.strictEqual(
-      sql(
-        "select count(*) from vacancies where url like '%cancelled-%' or url like '%expired-%'",
-      ),
+      sql("select count(*) from vacancies where url like '%ENCERRADO_SMOKE%'"),
       '0',
     );
-    assert.ok(!sent.some((m) => /Prefeitura Generica/.test(m.text)));
+    assert.ok(!sent.some((m) => /PREFEITURA GENERICA/.test(m.text)));
 
     // Several more runs must not announce it again (persistent dedupe), and robots.txt is obeyed.
     await new Promise((r) => setTimeout(r, 14000));
     assert.strictEqual(
-      sent.filter((m) => /Câmara de Exemplo Smoke/.test(m.text)).length,
+      sent.filter((m) => /CAMARA SMOKE MG/.test(m.text)).length,
       1,
     );
-    assert.ok(pciRequests.some((r) => r.path === '/robots.txt'));
+    assert.ok(sourceRequests.some((r) => r.path === '/robots.txt'));
     assert.ok(
-      !pciRequests.some((r) => r.path === '/concursos/centro-oeste/'),
+      !sourceRequests.some((r) => r.path.includes('BLOQUEADO')),
       'robots.txt was ignored',
     );
-    assert.ok(pciRequests.some((r) => r.path === '/concursos/sul/'));
     assert.ok(
-      pciRequests.every((r) => /RadarConcursosBot/.test(r.userAgent || '')),
+      !sourceRequests.some((r) => r.path.endsWith('/fase/em-andamento')),
+      'read a phase that is not worth an alert',
+    );
+    assert.ok(
+      sourceRequests.every((r) => /RadarConcursosBot/.test(r.userAgent || '')),
       'missing or wrong User-Agent',
     );
-    const runs = pciRequests.filter(
-      (r) => r.path === '/concursos/sudeste/',
+    const runs = sourceRequests.filter((r) =>
+      r.path.endsWith('/fase/inscricoes-abertas'),
     ).length;
     assert.ok(runs >= 2, 'expected several scraping runs, got ' + runs);
     console.log(
-      '9. scraper read the site ' +
+      '9. scraper read the API ' +
         runs +
-        ' times: IT vacancy announced once with its link, cancelled/expired/generic ones not, robots.txt and User-Agent respected',
+        ' times: IT competition announced once with its link, closed/generic/blocked ones not, robots.txt and User-Agent respected',
     );
 
     await conn.close();

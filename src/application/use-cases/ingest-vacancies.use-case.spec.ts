@@ -75,12 +75,12 @@ describe('IngestVacanciesUseCase', () => {
   });
 
   it('publishes a new vacancy with its classified areas, link and details', async () => {
-    const summary = await run(source('pci', [scraped()]));
+    const summary = await run(source('source-a', [scraped()]));
 
     expect(summary.published).toBe(1);
     const [vacancy] = publisher.published;
     expect(vacancy?.id).toBe(
-      vacancyId('pci', 'https://example.test/noticias/prefeitura-exemplo'),
+      vacancyId('source-a', 'https://example.test/noticias/prefeitura-exemplo'),
     );
     expect(vacancy?.job).toBe('Analista de Sistemas');
     expect(vacancy?.areas).toEqual(['TI']);
@@ -94,15 +94,15 @@ describe('IngestVacanciesUseCase', () => {
   });
 
   it('records the vacancy under its source once published', async () => {
-    await run(source('pci', [scraped()]));
+    await run(source('source-a', [scraped()]));
 
     const [stored] = [...vacancies.registered.values()];
-    expect(stored?.source).toBe('pci');
+    expect(stored?.source).toBe('source-a');
   });
 
   it('does not announce a vacancy it already published', async () => {
-    await run(source('pci', [scraped()]));
-    const second = await run(source('pci', [scraped()]));
+    await run(source('source-a', [scraped()]));
+    const second = await run(source('source-a', [scraped()]));
 
     expect(publisher.published).toHaveLength(1);
     expect(second.published).toBe(0);
@@ -110,7 +110,7 @@ describe('IngestVacanciesUseCase', () => {
   });
 
   it('uses the headline when the roles are generic', async () => {
-    await run(source('pci', [scraped({ roles: 'Vários Cargos' })]));
+    await run(source('source-a', [scraped({ roles: 'Vários Cargos' })]));
 
     expect(publisher.published[0]?.job).toBe(
       'Prefeitura de Exemplo abre concurso',
@@ -118,7 +118,7 @@ describe('IngestVacanciesUseCase', () => {
   });
 
   it('treats an undisclosed salary as zero', async () => {
-    await run(source('pci', [scraped({ salaryMax: null })]));
+    await run(source('source-a', [scraped({ salaryMax: null })]));
 
     expect(publisher.published[0]?.salary.value).toBe(0);
   });
@@ -126,7 +126,7 @@ describe('IngestVacanciesUseCase', () => {
   describe('what it refuses to announce', () => {
     it('skips a cancelled competition', async () => {
       const summary = await run(
-        source('pci', [scraped({ status: 'cancelled', deadline: null })]),
+        source('source-a', [scraped({ status: 'cancelled', deadline: null })]),
       );
 
       expect(publisher.published).toHaveLength(0);
@@ -135,7 +135,7 @@ describe('IngestVacanciesUseCase', () => {
 
     it('skips a competition whose registration has closed', async () => {
       const summary = await run(
-        source('pci', [
+        source('source-a', [
           scraped({ deadline: new Date('2026-11-19T00:00:00.000Z') }),
         ]),
       );
@@ -146,7 +146,7 @@ describe('IngestVacanciesUseCase', () => {
 
     it('still announces a competition whose last registration day is today', async () => {
       await run(
-        source('pci', [
+        source('source-a', [
           scraped({ deadline: new Date('2026-11-20T00:00:00.000Z') }),
         ]),
       );
@@ -155,13 +155,15 @@ describe('IngestVacanciesUseCase', () => {
     });
 
     it('announces a competition that states no deadline', async () => {
-      await run(source('pci', [scraped({ deadline: null })]));
+      await run(source('source-a', [scraped({ deadline: null })]));
 
       expect(publisher.published).toHaveLength(1);
     });
 
     it('skips a region that is not a Brazilian state', async () => {
-      const summary = await run(source('pci', [scraped({ region: 'XX' })]));
+      const summary = await run(
+        source('source-a', [scraped({ region: 'XX' })]),
+      );
 
       expect(publisher.published).toHaveLength(0);
       expect(summary.skipped.invalid).toBe(1);
@@ -172,7 +174,7 @@ describe('IngestVacanciesUseCase', () => {
     it('keeps ingesting the other sources when one fails', async () => {
       const summary = await run(
         source('broken', new Error('site is down')),
-        source('pci', [scraped()]),
+        source('source-a', [scraped()]),
       );
 
       expect(summary.published).toBe(1);
@@ -180,23 +182,23 @@ describe('IngestVacanciesUseCase', () => {
     });
 
     it('does not record a vacancy that could not be published, so the next run retries it', async () => {
-      const id = vacancyId('pci', scraped().url);
+      const id = vacancyId('source-a', scraped().url);
       publisher.failFor.add(id);
 
-      const first = await run(source('pci', [scraped()]));
+      const first = await run(source('source-a', [scraped()]));
       expect(first.failedPublishes).toBe(1);
       expect(vacancies.registered.has(id)).toBe(false);
 
       publisher.failFor.clear();
-      const second = await run(source('pci', [scraped()]));
+      const second = await run(source('source-a', [scraped()]));
       expect(second.published).toBe(1);
     });
 
     it('keeps going after one vacancy fails to publish', async () => {
-      publisher.failFor.add(vacancyId('pci', 'https://example.test/a'));
+      publisher.failFor.add(vacancyId('source-a', 'https://example.test/a'));
 
       const summary = await run(
-        source('pci', [
+        source('source-a', [
           scraped({ url: 'https://example.test/a' }),
           scraped({ url: 'https://example.test/b' }),
         ]),
@@ -209,7 +211,7 @@ describe('IngestVacanciesUseCase', () => {
 
   it('reports what it fetched', async () => {
     const summary = await run(
-      source('pci', [
+      source('source-a', [
         scraped(),
         scraped({ url: 'https://example.test/b', status: 'cancelled' }),
       ]),

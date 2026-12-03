@@ -1,7 +1,7 @@
 # 0015. Official sources for vacancies
 
-Status: Accepted. The Cebraspe source is implemented; the other steps are pending, and some facts
-below are still unverified.
+Status: Accepted, updated on 2026-12-03 (see "Update: terms of use checked"). The Cebraspe source
+is implemented; the other steps are pending, and some facts below are still unverified.
 
 ## Context
 
@@ -87,12 +87,32 @@ Two options, to be chosen after a measured trial on real notices:
 - "No maintenance at all" is not achievable. This reduces how often something breaks: government
   XML changes rarely. The weekly check stays.
 
+## Update: terms of use checked
+
+On 2026-11-23 and 2026-12-03 the terms of use of every candidate were read, not only `robots.txt`
+(the gate is ADR 0016). The research is kept on unmerged branches (`research/organizer-terms-of-use`,
+`research/mid-sized-organizers`, `research/selecao-and-aocp-terms`) and summarized in the planning
+issues of the repository ("Map: vacancy sources from exam organizers that allow it").
+
+- **Removed: the commercial source (decision 4 above).** PCI Concursos' terms forbid scraping, so it is
+  gone rather than kept as an optional extra (ADR 0016).
+- **Out: FGV.** Its terms forbid automated tools and commercial exploitation, although `robots.txt`
+  allows the page. It is listed as usable in the table above because only `robots.txt` had been read.
+- **Checked and out: Quadrix** (terms forbid reproducing its content), **IDECAN** and **Fundatec**
+  (both block identified bots).
+- **Passed** (no published terms forbid it): Cebraspe, Cesgranrio, Instituto AOCP, Selecon and IBFC
+  (both on the `selecao.net.br` platform), Instituto Consulplan, IBADE.
+
+The order replaces decision 1: Selecon and IBFC (one parser), Cesgranrio, AOCP, Consulplan, IBADE.
+Before them, competitions with an unknown region or salary must stop being dropped by the matching,
+because most of these organizers publish neither.
+
 ## Next steps
 
 1. ~~Implement the Cebraspe source~~ Done: source id `cebraspe`, enabled through
    `SCRAPER_ENABLED_SOURCES`, tested against recorded responses and covered by the weekly live check.
    A competition's region comes from the state named in its short name ("PC PE 26" → PE); without
-   one it is national, which also covers federal bodies. Next: Cesgranrio and FGV.
+   one it is national, which also covers federal bodies. Next: see the update above for the other organizers.
 2. When the DOU portal is back: the project owner creates an INLABS account and reads its terms of use;
    then measure on a few weeks of real XML what share of notices open competitions and what rules extract.
 3. Implement the DOU source behind a flag, with a fixture-based parser and a catch-up by date.

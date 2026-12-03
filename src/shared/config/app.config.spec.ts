@@ -111,12 +111,11 @@ describe('scraper configuration', () => {
 
   it('enables every source and polite defaults in development', () => {
     expect(loadConfig(base()).scraper).toEqual({
-      enabledSources: ['pci-concursos', 'cebraspe'],
+      enabledSources: ['cebraspe'],
       intervalMinutes: 60,
       runOnStart: false,
       userAgent:
         'RadarConcursosBot/1.0 (+https://github.com/TheSupereor/concursoBot)',
-      pci: { baseUrl: 'https://www.pciconcursos.com.br', pageDelayMs: 2000 },
       cebraspe: {
         apiUrl: 'https://apis.cebraspe.org.br/cebraspe',
         siteUrl: 'https://www.cebraspe.org.br',
@@ -132,10 +131,10 @@ describe('scraper configuration', () => {
   it('accepts an explicit list of sources, in production too', () => {
     const config = loadConfig({
       ...production(),
-      SCRAPER_ENABLED_SOURCES: 'pci-concursos',
+      SCRAPER_ENABLED_SOURCES: 'cebraspe',
     });
 
-    expect(config.scraper.enabledSources).toEqual(['pci-concursos']);
+    expect(config.scraper.enabledSources).toEqual(['cebraspe']);
   });
 
   it('treats an empty list as "scrape nothing"', () => {
@@ -147,24 +146,29 @@ describe('scraper configuration', () => {
 
   it('ignores spaces and empty entries in the list', () => {
     expect(
-      loadConfig({ ...base(), SCRAPER_ENABLED_SOURCES: ' pci-concursos , ' })
-        .scraper.enabledSources,
-    ).toEqual(['pci-concursos']);
+      loadConfig({ ...base(), SCRAPER_ENABLED_SOURCES: ' cebraspe , ' }).scraper
+        .enabledSources,
+    ).toEqual(['cebraspe']);
   });
 
   it('rejects a source that does not exist, naming the variable', () => {
     expect(() =>
-      loadConfig({ ...base(), SCRAPER_ENABLED_SOURCES: 'pci-concursos,nope' }),
+      loadConfig({ ...base(), SCRAPER_ENABLED_SOURCES: 'cebraspe,nope' }),
     ).toThrow(/SCRAPER_ENABLED_SOURCES.*nope/s);
   });
 
-  it('reads the interval, the start-up run and the PCI settings', () => {
+  it('refuses the removed PCI Concursos source instead of silently skipping it', () => {
+    // Its terms of use forbid scrapers. A deployment that still lists it must fail at start-up.
+    expect(() =>
+      loadConfig({ ...production(), SCRAPER_ENABLED_SOURCES: 'pci-concursos' }),
+    ).toThrow(/SCRAPER_ENABLED_SOURCES.*pci-concursos/s);
+  });
+
+  it('reads the interval, the start-up run and the User-Agent', () => {
     const config = loadConfig({
       ...base(),
       SCRAPER_INTERVAL_MINUTES: '15',
       SCRAPER_RUN_ON_START: 'true',
-      PCI_BASE_URL: 'http://localhost:9998',
-      PCI_PAGE_DELAY_MS: '0',
       SCRAPER_USER_AGENT: 'MyBot/2.0',
     });
 
@@ -172,7 +176,6 @@ describe('scraper configuration', () => {
       intervalMinutes: 15,
       runOnStart: true,
       userAgent: 'MyBot/2.0',
-      pci: { baseUrl: 'http://localhost:9998', pageDelayMs: 0 },
     });
   });
 

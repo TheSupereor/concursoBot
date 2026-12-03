@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ScrapedVacancy } from '../../application/ports/vacancy-source.port';
 import { REGIONS } from '../../domain/value-objects/region';
-import { parseDeadline } from './pci-concursos.parser';
+import { parseDeadline } from './deadline';
 
 const DEFAULT_SITE_URL = 'https://www.cebraspe.org.br';
 
