@@ -117,6 +117,10 @@ because most of these organizers publish neither.
    adapter for the `selecao.net.br` platform. The list gives only the title and registration dates, so
    the state comes from the title (a code such as "- RJ -", or "Estado de Pernambuco") and is unknown
    otherwise; salary and openings are always unknown.
+   ~~Cesgranrio~~ Done: source id `cesgranrio`, on the WordPress REST API. Posts have no registration
+   dates, so "new" means in progress and published within `CESGRANRIO_MAX_AGE_DAYS` (default 30);
+   entrance exams, school admissions and certification exams are filtered out by title. The site's
+   cache ignores the query string, so the source requests the plain address (the ten newest posts).
 2. When the DOU portal is back: the project owner creates an INLABS account and reads its terms of use;
    then measure on a few weeks of real XML what share of notices open competitions and what rules extract.
 3. Implement the DOU source behind a flag, with a fixture-based parser and a catch-up by date.

@@ -1,6 +1,10 @@
 import { load } from 'cheerio';
 import { ScrapedVacancy } from '../../application/ports/vacancy-source.port';
-import { isRegion, NATIONWIDE } from '../../domain/value-objects/region';
+import {
+  isStateCode,
+  normalizeText,
+  stateAfterEstado,
+} from './brazilian-states';
 import { parseDeadline } from './deadline';
 
 /** The page is not the list the parser knows; failing beats silently reading nothing. */
@@ -29,10 +33,6 @@ const REGISTRATION =
   /Inscri[çc][õo]es\s+de\s+(\d{2}\/\d{2}\/\d{4})\s+a\s+(\d{2}\/\d{2}\/\d{4})/i;
 
 const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
-
-/** Plain, comparable text: no accents, upper case. */
-const normalize = (text: string): string =>
-  text.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 
 /**
  * The parts of a title. Organizers write it either as one line with spaced dashes (Selecon:
@@ -102,45 +102,6 @@ export function parseSelecaoList(
   });
 }
 
-const STATE_NAMES: Readonly<Record<string, string>> = {
-  ACRE: 'AC',
-  ALAGOAS: 'AL',
-  AMAPA: 'AP',
-  AMAZONAS: 'AM',
-  BAHIA: 'BA',
-  CEARA: 'CE',
-  'ESPIRITO SANTO': 'ES',
-  GOIAS: 'GO',
-  MARANHAO: 'MA',
-  'MATO GROSSO DO SUL': 'MS',
-  'MATO GROSSO': 'MT',
-  'MINAS GERAIS': 'MG',
-  PARAIBA: 'PB',
-  PARANA: 'PR',
-  PARA: 'PA',
-  PERNAMBUCO: 'PE',
-  PIAUI: 'PI',
-  'RIO DE JANEIRO': 'RJ',
-  'RIO GRANDE DO NORTE': 'RN',
-  'RIO GRANDE DO SUL': 'RS',
-  RONDONIA: 'RO',
-  RORAIMA: 'RR',
-  'SANTA CATARINA': 'SC',
-  'SAO PAULO': 'SP',
-  SERGIPE: 'SE',
-  TOCANTINS: 'TO',
-};
-
-// Longest names first, so "MATO GROSSO DO SUL" wins over "MATO GROSSO".
-const STATE_NAME = new RegExp(
-  `\\bESTADO D[AEO] (${Object.keys(STATE_NAMES)
-    .sort((a, b) => b.length - a.length)
-    .join('|')})\\b`,
-);
-
-const isStateCode = (token: string): boolean =>
-  token !== NATIONWIDE && isRegion(token);
-
 /**
  * The federative unit a title names, or null when it names none (for example a federal body,
  * whose openings can be anywhere). Read in this order: a part that is only the code ("RJ"), a
@@ -157,10 +118,7 @@ export function regionFromSegments(segments: readonly string[]): string | null {
       return last;
     }
   }
-  const text = normalize(segments.join(' '));
-  const named = STATE_NAME.exec(text)?.[1];
-  if (named) return STATE_NAMES[named] ?? null;
-  return /\bDISTRITO FEDERAL\b/.test(text) ? 'DF' : null;
+  return stateAfterEstado(segments.join(' '));
 }
 
 /** How the process is called ("Concurso Público", "Edital nº 001/2026"); not an organization. */
@@ -186,22 +144,22 @@ const withoutTrailingState = (segment: string): string => {
  */
 export function toScrapedVacancy(listing: SelecaoListing): ScrapedVacancy {
   const parts = listing.segments.filter(
-    (segment) => !PROCESS.test(normalize(segment)) && !isStateCode(segment),
+    (segment) => !PROCESS.test(normalizeText(segment)) && !isStateCode(segment),
   );
   const organization =
-    parts.find((segment) => ORGANIZATION.test(normalize(segment))) ??
-    parts.find((segment) => CONTEXT.test(normalize(segment))) ??
+    parts.find((segment) => ORGANIZATION.test(normalizeText(segment))) ??
+    parts.find((segment) => CONTEXT.test(normalizeText(segment))) ??
     parts[0] ??
     listing.title;
   const roles = parts.filter(
     (segment) =>
       segment !== organization &&
-      !ORGANIZATION.test(normalize(segment)) &&
-      !CONTEXT.test(normalize(segment)) &&
+      !ORGANIZATION.test(normalizeText(segment)) &&
+      !CONTEXT.test(normalizeText(segment)) &&
       !ACRONYM.test(segment),
   );
   const cancelled = /\b(?:CANCELAD|SUSPENS|ANULAD|REVOGAD)/.test(
-    normalize(listing.title),
+    normalizeText(listing.title),
   );
 
   return {

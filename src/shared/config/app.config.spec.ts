@@ -111,7 +111,7 @@ describe('scraper configuration', () => {
 
   it('enables every source and polite defaults in development', () => {
     expect(loadConfig(base()).scraper).toEqual({
-      enabledSources: ['cebraspe', 'selecon', 'ibfc'],
+      enabledSources: ['cebraspe', 'selecon', 'ibfc', 'cesgranrio'],
       intervalMinutes: 60,
       runOnStart: false,
       userAgent:
@@ -120,6 +120,10 @@ describe('scraper configuration', () => {
         apiUrl: 'https://apis.cebraspe.org.br/cebraspe',
         siteUrl: 'https://www.cebraspe.org.br',
         requestDelayMs: 1000,
+      },
+      cesgranrio: {
+        apiUrl: 'https://www.cesgranrio.org.br/wp-json/wp/v2/concurso',
+        maxAgeDays: 30,
       },
       selecao: {
         baseUrls: {
@@ -131,6 +135,19 @@ describe('scraper configuration', () => {
         },
         requestDelayMs: 1000,
       },
+    });
+  });
+
+  it('reads the Cesgranrio settings', () => {
+    const config = loadConfig({
+      ...base(),
+      CESGRANRIO_API_URL: 'http://localhost:9994/wp-json/wp/v2/concurso',
+      CESGRANRIO_MAX_AGE_DAYS: '7',
+    });
+
+    expect(config.scraper.cesgranrio).toEqual({
+      apiUrl: 'http://localhost:9994/wp-json/wp/v2/concurso',
+      maxAgeDays: 7,
     });
   });
 

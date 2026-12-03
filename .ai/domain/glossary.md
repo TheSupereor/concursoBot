@@ -42,7 +42,7 @@ Não confundir "subscriber existe" com "subscriber ativo".
   **região não informada**
 - `salary: Salary | null` — teto de remuneração como Value Object; `null` é **salário não informado**
 
-**Origem:** Lida de uma fonte de vagas (`IVacancySource`: hoje Cebraspe, Selecon e IBFC) e publicada na fila
+**Origem:** Lida de uma fonte de vagas (`IVacancySource`: hoje Cebraspe, Selecon, IBFC e Cesgranrio) e publicada na fila
 RabbitMQ `concursos.new`. Nunca persiste no banco — é um objeto de transferência.
 
 ---
