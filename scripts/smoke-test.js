@@ -193,13 +193,31 @@ const mysql = (db, q) =>
   ).trim();
 const sql = (q) => mysql(SMOKE_DB, q);
 
+// A container reported healthy can still refuse its first connections for a few seconds (MySQL
+// restarts once while initializing); retry the first contact instead of failing the run.
+const retry = async (attempt, ms = 60000) => {
+  const end = Date.now() + ms;
+  for (;;) {
+    try {
+      return await attempt();
+    } catch (error) {
+      if (Date.now() > end) throw error;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+};
+
 (async () => {
-  mysql(
-    'mysql',
-    `drop database if exists ${SMOKE_DB}; create database ${SMOKE_DB}`,
+  await retry(() =>
+    mysql(
+      'mysql',
+      `drop database if exists ${SMOKE_DB}; create database ${SMOKE_DB}`,
+    ),
   );
   {
-    const cleanup = await amqp.connect('amqp://guest:guest@localhost:5672');
+    const cleanup = await retry(() =>
+      amqp.connect('amqp://guest:guest@localhost:5672'),
+    );
     const cleanupChannel = await cleanup.createChannel();
     await cleanupChannel.deleteQueue(SMOKE_QUEUE);
     await cleanup.close();
