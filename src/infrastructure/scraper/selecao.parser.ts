@@ -24,8 +24,7 @@ export interface SelecaoListing {
 }
 
 const INFORMATION_PAGE = /^\/informacoes\/\d+\/?$/;
-const BLOCK_TAG = /<\/?(?:p|h[1-6]|br|div|li|ul|ol|tr|td)\b[^>]*>/gi;
-const ANY_TAG = /<[^>]*>/g;
+const BLOCK_ELEMENTS = 'p, h1, h2, h3, h4, h5, h6, br, div, li, tr, td';
 const REGISTRATION =
   /Inscri[çc][õo]es\s+de\s+(\d{2}\/\d{2}\/\d{4})\s+a\s+(\d{2}\/\d{2}\/\d{4})/i;
 
@@ -41,12 +40,13 @@ const normalize = (text: string): string =>
  * inside words ("PMPR-2025") are kept.
  */
 export function segmentsOf(titleHtml: string): string[] {
-  const text = load(
-    titleHtml.replace(BLOCK_TAG, '\n').replace(ANY_TAG, ''),
-    null,
-    false,
-  ).text();
-  return text
+  // The parser builds the tree and decodes entities; block elements become line breaks.
+  const $ = load(titleHtml, null, false);
+  $(BLOCK_ELEMENTS).each((_, element) => {
+    $(element).before('\n').after('\n');
+  });
+  return $.root()
+    .text()
     .split('\n')
     .flatMap((line) => line.split(/\s[-–]\s/))
     .map(collapse)

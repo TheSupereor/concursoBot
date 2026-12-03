@@ -11,6 +11,7 @@ const bytes = (name: string): Buffer =>
 const RJ = 'https://selecon.example.test';
 const MT = 'https://selecon-mt.example.test';
 const LATIN1 = 'text/html; charset=ISO-8859-1';
+const originOf = (url: string): string => new URL(url).origin;
 
 describe('SelecaoSource', () => {
   let pages: Map<string, { body: Buffer; contentType: string } | Error>;
@@ -105,7 +106,7 @@ describe('SelecaoSource', () => {
   it('skips a host whose answer is not a page', async () => {
     get.mockImplementation((url: string) =>
       Promise.resolve(
-        url.startsWith(RJ)
+        originOf(url) === RJ
           ? { data: 'not bytes', headers: null }
           : { data: bytes('selecon-mt-abertos'), headers: {} },
       ),
@@ -121,7 +122,7 @@ describe('SelecaoSource', () => {
 
   it('survives a client that rejects with something other than an Error', async () => {
     get.mockImplementation((url: string) =>
-      url.startsWith(RJ)
+      originOf(url) === RJ
         ? Promise.reject(new Error('boom'))
         : // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the case under test
           Promise.reject('socket hang up'),
@@ -162,7 +163,7 @@ describe('SelecaoSource', () => {
 
   it('asks the robots.txt of each host before reading it', async () => {
     isAllowed.mockImplementation((url: string) =>
-      Promise.resolve(!url.startsWith(MT)),
+      Promise.resolve(originOf(url) !== MT),
     );
 
     const vacancies = await source().fetch();
