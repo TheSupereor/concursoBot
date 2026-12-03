@@ -56,6 +56,10 @@ export interface AppConfig {
       /** Public site of Instituto Consulplan; its /Concursos page lists every competition. */
       readonly siteUrl: string;
     };
+    readonly ibade: {
+      /** IBADE's competition portal; its /edital page lists every competition in tabs. */
+      readonly portalUrl: string;
+    };
     /** The selecao.net.br platform, used by several organizers. */
     readonly selecao: {
       /** Each organizer's hosts on the platform, as origins (the pages link from the root). */
@@ -83,6 +87,7 @@ export const KNOWN_VACANCY_SOURCES = [
   'cesgranrio',
   'aocp',
   'consulplan',
+  'ibade',
 ] as const;
 
 /** Organizers whose competitions are listed on the selecao.net.br platform. */
@@ -98,6 +103,7 @@ export const VACANCY_SOURCE_NAMES: Readonly<
   cesgranrio: 'Cesgranrio',
   aocp: 'Instituto AOCP',
   consulplan: 'Instituto Consulplan',
+  ibade: 'IBADE',
 };
 
 /** Selecon runs one host for Rio de Janeiro and one for Mato Grosso. */
@@ -179,6 +185,10 @@ const envSchema = databaseEnvSchema
       .string()
       .min(1)
       .default('https://www.institutoconsulplan.org.br'),
+    IBADE_PORTAL_URL: z
+      .string()
+      .min(1)
+      .default('https://portal.ibade.selecao.site'),
     SELECON_BASE_URLS: z.string().min(1).default(DEFAULT_SELECON_BASE_URLS),
     IBFC_BASE_URLS: z.string().min(1).default(DEFAULT_IBFC_BASE_URLS),
     SELECAO_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
@@ -323,6 +333,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
         requestDelayMs: e.AOCP_REQUEST_DELAY_MS,
       },
       consulplan: { siteUrl: e.CONSULPLAN_SITE_URL },
+      ibade: { portalUrl: e.IBADE_PORTAL_URL },
       selecao: {
         baseUrls: {
           selecon: parseSourceList(e.SELECON_BASE_URLS),

@@ -39,6 +39,7 @@ const config = (enabledSources) => ({
       requestDelayMs: 1000,
     },
     consulplan: { siteUrl: 'https://www.institutoconsulplan.org.br' },
+    ibade: { portalUrl: 'https://portal.ibade.selecao.site' },
     selecao: {
       baseUrls: {
         selecon: [
@@ -167,6 +168,24 @@ CHECKS.consulplan = (vacancies) => [
     'most competitions name their state',
     ratio(vacancies, (v) => v.region !== null) >= 0.5,
     ratio(vacancies, (v) => v.region !== null),
+  ],
+];
+// IBADE's "abertos" tab is often small or empty; the adapter throws when the tab itself is gone.
+CHECKS.ibade = (vacancies) => [
+  ['the page is in the known layout', true, `${vacancies.length}`],
+  [
+    'every competition links to its notice page',
+    ratio(vacancies, (v) =>
+      /^https:\/\/portal\.ibade\.selecao\.site\/edital\/ver\/\d+$/.test(v.url),
+    ) === 1,
+    ratio(vacancies, (v) =>
+      /^https:\/\/portal\.ibade\.selecao\.site\/edital\/ver\/\d+$/.test(v.url),
+    ),
+  ],
+  [
+    'every reported region is valid',
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)) === 1,
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)),
   ],
 ];
 CHECKS.selecon = selecaoChecks(
