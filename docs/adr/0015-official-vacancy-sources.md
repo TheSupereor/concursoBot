@@ -125,6 +125,9 @@ because most of these organizers publish neither.
    statuses `NEW` and `SUBSCRIBE`). The status flag is stale, so openness comes from the
    registration deadline; suspended competitions are marked cancelled. Roles, salary and openings
    are always empty in the API.
+   ~~Instituto Consulplan~~ Done: source id `consulplan`, on the `/Concursos` page (never `/api/`,
+   which `robots.txt` disallows). Only the "Inscrições abertas / Novos" section is read; the state
+   comes from the "/UF" suffix. No deadline is published.
 2. When the DOU portal is back: the project owner creates an INLABS account and reads its terms of use;
    then measure on a few weeks of real XML what share of notices open competitions and what rules extract.
 3. Implement the DOU source behind a flag, with a fixture-based parser and a catch-up by date.

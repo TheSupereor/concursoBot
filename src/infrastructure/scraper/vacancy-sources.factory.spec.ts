@@ -25,6 +25,7 @@ const config = (enabledSources: string[]): AppConfig =>
         siteUrl: 'https://aocp.example.test',
         requestDelayMs: 0,
       },
+      consulplan: { siteUrl: 'https://consulplan.example.test' },
       selecao: {
         baseUrls: {
           selecon: ['https://selecon.example.test'],

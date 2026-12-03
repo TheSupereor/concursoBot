@@ -111,7 +111,14 @@ describe('scraper configuration', () => {
 
   it('enables every source and polite defaults in development', () => {
     expect(loadConfig(base()).scraper).toEqual({
-      enabledSources: ['cebraspe', 'selecon', 'ibfc', 'cesgranrio', 'aocp'],
+      enabledSources: [
+        'cebraspe',
+        'selecon',
+        'ibfc',
+        'cesgranrio',
+        'aocp',
+        'consulplan',
+      ],
       intervalMinutes: 60,
       runOnStart: false,
       userAgent:
@@ -129,6 +136,7 @@ describe('scraper configuration', () => {
         siteUrl: 'https://www.institutoaocp.org.br',
         requestDelayMs: 1000,
       },
+      consulplan: { siteUrl: 'https://www.institutoconsulplan.org.br' },
       selecao: {
         baseUrls: {
           selecon: [
@@ -166,6 +174,13 @@ describe('scraper configuration', () => {
       siteUrl: 'http://localhost:9993',
       requestDelayMs: 0,
     });
+  });
+
+  it('reads the Instituto Consulplan site', () => {
+    expect(
+      loadConfig({ ...base(), CONSULPLAN_SITE_URL: 'http://localhost:9992' })
+        .scraper.consulplan,
+    ).toEqual({ siteUrl: 'http://localhost:9992' });
   });
 
   it('reads the selecao.net.br hosts of each organizer and the pause', () => {

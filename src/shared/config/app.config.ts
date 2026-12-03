@@ -52,6 +52,10 @@ export interface AppConfig {
       /** Pause between two requests to the API. */
       readonly requestDelayMs: number;
     };
+    readonly consulplan: {
+      /** Public site of Instituto Consulplan; its /Concursos page lists every competition. */
+      readonly siteUrl: string;
+    };
     /** The selecao.net.br platform, used by several organizers. */
     readonly selecao: {
       /** Each organizer's hosts on the platform, as origins (the pages link from the root). */
@@ -78,6 +82,7 @@ export const KNOWN_VACANCY_SOURCES = [
   'ibfc',
   'cesgranrio',
   'aocp',
+  'consulplan',
 ] as const;
 
 /** Organizers whose competitions are listed on the selecao.net.br platform. */
@@ -92,6 +97,7 @@ export const VACANCY_SOURCE_NAMES: Readonly<
   ibfc: 'IBFC',
   cesgranrio: 'Cesgranrio',
   aocp: 'Instituto AOCP',
+  consulplan: 'Instituto Consulplan',
 };
 
 /** Selecon runs one host for Rio de Janeiro and one for Mato Grosso. */
@@ -169,6 +175,10 @@ const envSchema = databaseEnvSchema
       .min(1)
       .default('https://www.institutoaocp.org.br'),
     AOCP_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
+    CONSULPLAN_SITE_URL: z
+      .string()
+      .min(1)
+      .default('https://www.institutoconsulplan.org.br'),
     SELECON_BASE_URLS: z.string().min(1).default(DEFAULT_SELECON_BASE_URLS),
     IBFC_BASE_URLS: z.string().min(1).default(DEFAULT_IBFC_BASE_URLS),
     SELECAO_REQUEST_DELAY_MS: z.coerce.number().int().min(0).default(1000),
@@ -312,6 +322,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
         siteUrl: e.AOCP_SITE_URL,
         requestDelayMs: e.AOCP_REQUEST_DELAY_MS,
       },
+      consulplan: { siteUrl: e.CONSULPLAN_SITE_URL },
       selecao: {
         baseUrls: {
           selecon: parseSourceList(e.SELECON_BASE_URLS),
