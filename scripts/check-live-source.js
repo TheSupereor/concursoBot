@@ -38,6 +38,7 @@ const config = (enabledSources) => ({
       siteUrl: 'https://www.institutoaocp.org.br',
       requestDelayMs: 1000,
     },
+    consulplan: { siteUrl: 'https://www.institutoconsulplan.org.br' },
     selecao: {
       baseUrls: {
         selecon: [
@@ -142,6 +143,30 @@ CHECKS.aocp = (vacancies) => [
     'most competitions have a registration deadline',
     ratio(vacancies, (v) => v.deadline !== null) >= 0.5,
     ratio(vacancies, (v) => v.deadline !== null),
+  ],
+];
+// Consulplan's page has an "open / new" section that can be empty; the adapter throws when the
+// section itself is gone.
+CHECKS.consulplan = (vacancies) => [
+  ['the page is in the known layout', true, `${vacancies.length}`],
+  [
+    'every competition links to its page on the site',
+    ratio(vacancies, (v) =>
+      v.url.startsWith('https://www.institutoconsulplan.org.br/'),
+    ) === 1,
+    ratio(vacancies, (v) =>
+      v.url.startsWith('https://www.institutoconsulplan.org.br/'),
+    ),
+  ],
+  [
+    'every reported region is valid',
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)) === 1,
+    ratio(vacancies, (v) => v.region === null || isRegion(v.region)),
+  ],
+  [
+    'most competitions name their state',
+    ratio(vacancies, (v) => v.region !== null) >= 0.5,
+    ratio(vacancies, (v) => v.region !== null),
   ],
 ];
 CHECKS.selecon = selecaoChecks(

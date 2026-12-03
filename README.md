@@ -56,6 +56,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ### What changed recently
 
+- **New source: Instituto Consulplan**, read from its single `/Concursos` page (the site's `/api/` is disallowed in `robots.txt` and never touched). Only the "Inscrições abertas / Novos" section is read; the ongoing and finished sections on the same page are ignored. The state comes from the "/UF" suffix of the organization ("Câmara Municipal de Unaí/MG"). No deadline, role or salary is published, so a competition is announced when it first appears in that section.
 - **New source: Instituto AOCP**, read from the JSON API behind its website (`/api/concursos`, the "just announced" and "open for registration" lists). The API's status flag is stale (it listed a competition closed in 2020 as open), so whether registration is open comes from the registration deadline, which ingestion already checks; suspended competitions are skipped. The state comes from the organization's name ("... de Goiás - GO", "Polícia Militar de Pernambuco"). Roles, salary and openings exist in the API but are always empty, so they stay unknown.
 - **New source: Cesgranrio**, read from the standard WordPress REST API of its site (`/wp-json/wp/v2/concurso`). The posts carry no registration dates, so a competition is announced when it is newly published: in progress and published within the last 30 days (`CESGRANRIO_MAX_AGE_DAYS`), which also keeps the first run from announcing years of old posts. University entrance exams, school admissions and certification exams share the post type and are filtered out. The state is read from the title ("Polícia Civil do Amapá", "SEMA-MT"). The site's cache ignores the query string, so the source asks for the plain address and validates only the fields every cached shape has. State names are now read by one shared module for every source.
 - **New sources: Selecon and IBFC**, two organizers that publish on the same hosted platform (`selecao.net.br`), read by one HTML adapter. Each is its own source (`selecon` reads its Rio de Janeiro and Mato Grosso hosts, `ibfc` its own), so `/fontes` names them and they can be enabled separately. The list gives the title and registration dates only: the state is read from the title ("- RJ -", "Barra do Garças MT" or "Estado de Pernambuco") and left unknown otherwise, and the salary is always unknown, which the matching now handles. Pages are decoded with the charset the server declares (ISO-8859-1), a page in an unknown layout fails loudly, and the weekly live check covers both. Recorded pages are the test fixtures.
@@ -82,7 +83,7 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ## Data sources and fair use
 
-Competitions come from the exam organizers that run them, today Cebraspe, Selecon, IBFC, Cesgranrio and Instituto AOCP. A source is added only when its `robots.txt` allows the path, it accepts the bot's identifying User-Agent and its terms of use do not forbid automated reading ([ADR 0016](docs/adr/0016-terms-of-use-gate.md)); blocks are never worked around. The reader identifies itself, limits its request rate and reads only listing metadata, and every alert links back to the organizer. Nothing is read in production unless an operator enables it with `SCRAPER_ENABLED_SOURCES`.
+Competitions come from the exam organizers that run them, today Cebraspe, Selecon, IBFC, Cesgranrio, Instituto AOCP and Instituto Consulplan. A source is added only when its `robots.txt` allows the path, it accepts the bot's identifying User-Agent and its terms of use do not forbid automated reading ([ADR 0016](docs/adr/0016-terms-of-use-gate.md)); blocks are never worked around. The reader identifies itself, limits its request rate and reads only listing metadata, and every alert links back to the organizer. Nothing is read in production unless an operator enables it with `SCRAPER_ENABLED_SOURCES`.
 
 ## Known limitations
 
@@ -91,7 +92,7 @@ Competitions come from the exam organizers that run them, today Cebraspe, Seleco
 These are known issues in the current code and are scheduled in the phases above:
 
 - Bot command replies still use legacy Markdown and Portuguese strings are inline (i18n comes later).
-- **Coverage is limited to five exam organizers (Cebraspe, Selecon, IBFC, Cesgranrio and Instituto AOCP)** until the next sources land; small municipal competitions are not covered. `/fontes` tells subscribers which organizers are followed.
+- **Coverage is limited to six exam organizers (Cebraspe, Selecon, IBFC, Cesgranrio, Instituto AOCP and Instituto Consulplan)** until the next sources land; small municipal competitions are not covered. `/fontes` tells subscribers which organizers are followed.
 - Test coverage is limited to the domain and one use case.
 
 ## Getting started
