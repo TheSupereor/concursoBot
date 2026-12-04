@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+} from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import axios from 'axios';
 import { InjectBot } from 'nestjs-telegraf';
@@ -8,7 +13,7 @@ import { APP_CONFIG } from '../../shared/tokens';
 import { DEAD_LETTER_QUEUE } from '../messaging/rabbitmq.config';
 
 @Injectable()
-export class DlqMonitorService {
+export class DlqMonitorService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DlqMonitorService.name);
   private lastAlertedCount = 0;
 
@@ -16,6 +21,15 @@ export class DlqMonitorService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @InjectBot() private readonly bot: Telegraf,
   ) {}
+
+  /** Monitoring is off without an admin chat; say so once, loudly, instead of staying silent. */
+  onApplicationBootstrap(): void {
+    if (!this.config.telegram.adminId) {
+      this.logger.warn(
+        'ADMIN_TELEGRAM_ID is not set: the dead-letter queue is not watched, so nobody is told when an alert fails for good.',
+      );
+    }
+  }
 
   @Cron(CronExpression.EVERY_5_MINUTES)
   async checkDlq() {

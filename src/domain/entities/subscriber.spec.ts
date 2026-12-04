@@ -86,6 +86,24 @@ describe('Entity: Subscriber', () => {
   });
 
   describe('minimum salary', () => {
+    it('is zero until one is chosen', () => {
+      const subscriber = new Subscriber('1');
+      expect(subscriber.minimumSalary.value).toBe(0);
+
+      subscriber.addPreference(new Preference('TI', 'SP', new Salary(0)));
+      expect(subscriber.minimumSalary.value).toBe(0);
+    });
+
+    it('is the minimum applied to the preferences, so a new one can start from it', () => {
+      const subscriber = new Subscriber('1');
+      subscriber.addPreference(new Preference('TI', 'SP', new Salary(0)));
+      subscriber.addPreference(new Preference('SAUDE', 'BR', new Salary(0)));
+
+      subscriber.applyMinimumSalary(new Salary(5000));
+
+      expect(subscriber.minimumSalary.value).toBe(5000);
+    });
+
     it('applies the new minimum to every preference without mutating old ones', () => {
       const subscriber = new Subscriber('1');
       subscriber.addPreference(preference('TI', 'SP', 1000));

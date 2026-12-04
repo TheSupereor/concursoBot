@@ -57,27 +57,50 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...validEnv(), PORT: 'abc' })).toThrow('PORT');
   });
 
+  it('keeps the Stripe redirect pages that are set', () => {
+    const { stripe } = loadConfig({
+      ...validEnv(),
+      STRIPE_SUCCESS_URL: 'https://example.com/ok',
+      STRIPE_CANCEL_URL: 'https://example.com/cancel',
+    });
+
+    expect(stripe).toMatchObject({
+      successUrl: 'https://example.com/ok',
+      cancelUrl: 'https://example.com/cancel',
+    });
+  });
+
+  it('rejects a Stripe redirect page that is not an address', () => {
+    expect(() =>
+      loadConfig({ ...validEnv(), STRIPE_SUCCESS_URL: 'seusite/sucesso' }),
+    ).toThrow('STRIPE_SUCCESS_URL');
+  });
+
   describe('production', () => {
     const productionEnv = (): NodeJS.ProcessEnv => ({
       ...validEnv(),
       NODE_ENV: 'production',
       RABBITMQ_URL: 'amqp://app:strong@rabbit.internal:5672',
-      STRIPE_SUCCESS_URL: 'https://example.com/ok',
-      STRIPE_CANCEL_URL: 'https://example.com/cancel',
+      ADMIN_TELEGRAM_ID: '1001',
     });
 
     it('accepts a complete production environment', () => {
       expect(loadConfig(productionEnv()).nodeEnv).toBe('production');
     });
 
-    it('requires explicit RabbitMQ and Stripe redirect settings', () => {
+    it('requires explicit RabbitMQ settings and a chat for dead-letter alerts', () => {
       const env = productionEnv();
       delete env.RABBITMQ_URL;
-      delete env.STRIPE_SUCCESS_URL;
+      delete env.ADMIN_TELEGRAM_ID;
 
-      expect(() => loadConfig(env)).toThrow(
-        /RABBITMQ_URL.*STRIPE_SUCCESS_URL/s,
-      );
+      expect(() => loadConfig(env)).toThrow(/RABBITMQ_URL.*ADMIN_TELEGRAM_ID/s);
+    });
+
+    it('needs no Stripe redirect pages: checkout returns to the bot by default', () => {
+      const { stripe } = loadConfig(productionEnv());
+
+      expect(stripe.successUrl).toBeUndefined();
+      expect(stripe.cancelUrl).toBeUndefined();
     });
 
     it('refuses the default guest RabbitMQ credentials', () => {
@@ -105,8 +128,7 @@ describe('scraper configuration', () => {
     ...base(),
     NODE_ENV: 'production',
     RABBITMQ_URL: 'amqp://app:strong@rabbit.internal:5672',
-    STRIPE_SUCCESS_URL: 'https://example.com/ok',
-    STRIPE_CANCEL_URL: 'https://example.com/cancel',
+    ADMIN_TELEGRAM_ID: '1001',
   });
 
   it('enables every source and polite defaults in development', () => {

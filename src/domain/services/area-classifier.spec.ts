@@ -22,6 +22,16 @@ describe('classifyAreas', () => {
     ['Guarda Civil Municipal', 'POLICIAL'],
     ['Soldado da Polícia Militar', 'POLICIAL'],
     ['Agente Penitenciário', 'POLICIAL'],
+    ['Policial Penal', 'POLICIAL'],
+    ['Policiais Militares', 'POLICIAL'],
+    ['Corpo de Bombeiros Militar', 'POLICIAL'],
+    ['Defensor Público', 'TRIBUNAIS'],
+    ['DPE RN 26 DEFENSOR', 'TRIBUNAIS'],
+    ['Defensoria Pública', 'TRIBUNAIS'],
+    ['Juiz Substituto', 'TRIBUNAIS'],
+    ['Juíza Leiga do Juizado Especial', 'TRIBUNAIS'],
+    ['Professor de Escola Municipal', 'EDUCACAO'],
+    ['Merendeira Escolar', 'EDUCACAO'],
   ])('classifies the role "%s" as %s', (role, area) => {
     expect(classify(role)).toEqual([area]);
   });
@@ -30,6 +40,18 @@ describe('classifyAreas', () => {
     expect(classify('ENFERMEIRO')).toEqual(['SAUDE']);
     expect(classify('tecnologia da informacao')).toEqual(['TI']);
     expect(classify('POLÍCIA CIVIL')).toEqual(['POLICIAL']);
+  });
+
+  describe('does not match a word that only starts like a keyword', () => {
+    // Found in real listings: open stems such as /\bpolic/ matched these.
+    it.each([
+      'Concurso Público - Prefeitura Municipal de Juiz de Fora',
+      'Concurso Público - Policlínica Municipal',
+      'Processo Seletivo - escolaridade nível médio',
+      'Bombeiro Hidráulico',
+    ])('"%s" is not tagged by the look-alike word', (title) => {
+      expect(classify(title)).toEqual(['OUTROS']);
+    });
   });
 
   describe('does not repeat the substring bug of the old classifier', () => {

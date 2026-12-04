@@ -23,9 +23,14 @@ export class ProcessApprovedPaymentUseCase {
 
     subscriber.activateSubscription();
     await this.subscriberRepository.save(subscriber);
+    // Without an area nothing can match yet, so the next step is choosing one.
+    const nextStep =
+      subscriber.getPreferences().length === 0
+        ? 'Agora escolha as áreas que quer acompanhar em /areas.'
+        : 'Seus alertas já estão ligados. Confira o seu radar em /status.';
     await this.notificationService.sendCustomAlert(
       subscriber,
-      `Assinatura ativada com sucesso!`,
+      `✅ Assinatura ativada!\n\n${nextStep}`,
     );
     this.logger.info(`Subscription activated for ${telegramId}`);
   }

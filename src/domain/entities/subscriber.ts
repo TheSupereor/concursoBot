@@ -25,6 +25,18 @@ export class Subscriber {
     return this.active;
   }
 
+  /**
+   * The minimum salary the subscriber chose. It is one value for every preference (see
+   * applyMinimumSalary), so a preference added later must start from it; none means 0.
+   */
+  get minimumSalary(): Salary {
+    return this.preferences.reduce(
+      (highest, p) =>
+        p.minimumSalary.value > highest.value ? p.minimumSalary : highest,
+      new Salary(0),
+    );
+  }
+
   activateSubscription(): void {
     this.active = true;
   }

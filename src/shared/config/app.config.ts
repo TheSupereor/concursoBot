@@ -21,7 +21,10 @@ export interface AppConfig {
     readonly botToken: string;
     /** Override of the Bot API base URL; used to point tests at a fake Telegram server. */
     readonly apiRoot?: string;
-    /** Chat that receives operational alerts such as dead-letter queue growth. */
+    /**
+     * Chat that receives operational alerts such as dead-letter queue growth. Required in
+     * production; without it the DLQ is not watched at all.
+     */
     readonly adminId?: string;
   };
   readonly scraper: {
@@ -72,8 +75,9 @@ export interface AppConfig {
     readonly secretKey: string;
     readonly priceId: string;
     readonly webhookSecret: string;
-    readonly successUrl: string;
-    readonly cancelUrl: string;
+    /** Pages Stripe returns to after paying or giving up; the bot's own chat when unset. */
+    readonly successUrl?: string;
+    readonly cancelUrl?: string;
   };
 }
 
@@ -158,8 +162,8 @@ const envSchema = databaseEnvSchema
     STRIPE_SECRET_KEY: required('STRIPE_SECRET_KEY'),
     STRIPE_PRICE_ID: required('STRIPE_PRICE_ID'),
     STRIPE_WEBHOOK_SECRET: required('STRIPE_WEBHOOK_SECRET'),
-    STRIPE_SUCCESS_URL: z.string().min(1).optional(),
-    STRIPE_CANCEL_URL: z.string().min(1).optional(),
+    STRIPE_SUCCESS_URL: z.url().optional(),
+    STRIPE_CANCEL_URL: z.url().optional(),
 
     SCRAPER_ENABLED_SOURCES: z.string().optional(),
     SCRAPER_INTERVAL_MINUTES: z.coerce.number().positive().default(60),
@@ -217,11 +221,8 @@ const envSchema = databaseEnvSchema
     }
 
     // Production must be explicit: no development defaults for anything security-relevant.
-    const mustBeSet = [
-      'RABBITMQ_URL',
-      'STRIPE_SUCCESS_URL',
-      'STRIPE_CANCEL_URL',
-    ] as const;
+    // ADMIN_TELEGRAM_ID: without it nobody hears about a growing dead-letter queue.
+    const mustBeSet = ['RABBITMQ_URL', 'ADMIN_TELEGRAM_ID'] as const;
     for (const name of mustBeSet) {
       if (!env[name]) {
         ctx.addIssue({
@@ -346,8 +347,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       secretKey: e.STRIPE_SECRET_KEY,
       priceId: e.STRIPE_PRICE_ID,
       webhookSecret: e.STRIPE_WEBHOOK_SECRET,
-      successUrl: e.STRIPE_SUCCESS_URL ?? 'https://seusite.com/sucesso',
-      cancelUrl: e.STRIPE_CANCEL_URL ?? 'https://seusite.com/cancelado',
+      successUrl: e.STRIPE_SUCCESS_URL,
+      cancelUrl: e.STRIPE_CANCEL_URL,
     },
   };
 }

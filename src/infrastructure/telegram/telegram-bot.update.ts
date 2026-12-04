@@ -22,9 +22,20 @@ import {
   SUBSCRIBER_REPOSITORY,
 } from '../../shared/tokens';
 import { buildCheckoutSessionParams } from '../billing/checkout-session';
+import { Area } from '../../domain/value-objects/area';
+import { NATIONWIDE, REGIONS } from '../../domain/value-objects/region';
+import { AREA_LABELS, areaLabel, regionLabel } from './labels';
 
 /** Updates without a sender (for example channel posts) cannot be attributed to a subscriber. */
 const senderId = (ctx: Context): string | undefined => ctx.from?.id.toString();
+
+/** Buttons per row of the region keyboard: state codes are short, so five fit on a phone. */
+const STATES_PER_ROW = 5;
+
+const inRowsOf = <T>(items: readonly T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, row) =>
+    items.slice(row * size, row * size + size),
+  );
 
 @Update()
 export class TelegramBotUpdate {
@@ -55,7 +66,10 @@ export class TelegramBotUpdate {
           `Eu sou um bot focado em não deixar você perder o edital da sua vida.\n\n` +
           `Acompanho os concursos das principais bancas organizadoras, não todos os concursos do país. ` +
           `Veja quais em /fontes.\n\n` +
-          `Para começar, use o comando /areas para me dizer quais vagas você está buscando.`,
+          `Como começar:\n` +
+          `1. /areas: escolha as áreas e a região. "Qualquer área" recebe todos os concursos.\n` +
+          `2. /salario: se quiser, um salário mínimo.\n` +
+          `3. /assinar: os alertas chegam enquanto a assinatura estiver ativa. Veja a sua em /status.`,
       );
     } catch (error) {
       this.logger.error('Failed to handle /start', error);
@@ -91,13 +105,6 @@ export class TelegramBotUpdate {
       }
 
       const assinaturaLabel = status.isActive ? '✅ Ativa' : '❌ Inativa';
-      const areaEmoji: Record<string, string> = {
-        TI: '💻',
-        SAUDE: '🏥',
-        EDUCACAO: '📚',
-        TRIBUNAIS: '⚖️',
-        POLICIAL: '🚔',
-      };
 
       let prefsText: string;
       if (status.preferences.length === 0) {
@@ -105,13 +112,11 @@ export class TelegramBotUpdate {
       } else {
         prefsText = status.preferences
           .map((pref) => {
-            const emoji = areaEmoji[pref.area] ?? '📌';
-            const regionLabel = pref.region === 'BR' ? 'Nacional' : pref.region;
             const salaryLabel =
               pref.minimumSalary === 0
                 ? 'qualquer salário'
                 : `R$ ${pref.minimumSalary.toLocaleString('pt-BR')}+`;
-            return `  ${emoji} *${pref.area}* — ${regionLabel} (${salaryLabel})`;
+            return `  *${areaLabel(pref.area)}* — ${regionLabel(pref.region)} (${salaryLabel})`;
           })
           .join('\n');
       }
@@ -120,6 +125,9 @@ export class TelegramBotUpdate {
       const message =
         `📊 *Seu Radar de Concursos*\n\n` +
         `Assinatura: ${assinaturaLabel}\n` +
+        (status.isActive
+          ? ''
+          : `Os alertas só chegam com a assinatura ativa: use /assinar.\n`) +
         `Áreas monitoradas: *${totalPrefs}/${MAX_PREFERENCES}*\n\n` +
         `${prefsText}\n\n` +
         `Use /areas para adicionar · /minhas\\_areas para remover · /salario para filtrar`;
@@ -136,28 +144,18 @@ export class TelegramBotUpdate {
   @Command('areas')
   async onFilters(@Ctx() ctx: Context) {
     // The first argument of a button is the visible text, the second the data sent back.
+    const button = (area: Area) =>
+      Markup.button.callback(AREA_LABELS[area], callbackData.addArea(area));
     const teclado = Markup.inlineKeyboard([
-      [
-        Markup.button.callback('💻 T.I.', callbackData.addArea('TI')),
-        Markup.button.callback(
-          '⚖️ Tribunais',
-          callbackData.addArea('TRIBUNAIS'),
-        ),
-      ],
-      [
-        Markup.button.callback('🏥 Saúde', callbackData.addArea('SAUDE')),
-        Markup.button.callback('📚 Educação', callbackData.addArea('EDUCACAO')),
-      ],
-      [
-        Markup.button.callback(
-          '🚔 Carreiras Policiais',
-          callbackData.addArea('POLICIAL'),
-        ),
-      ],
+      [button('QUALQUER')],
+      [button('TI'), button('TRIBUNAIS')],
+      [button('SAUDE'), button('EDUCACAO')],
+      [button('POLICIAL')],
     ]);
 
     await ctx.reply(
-      'Selecione uma área de interesse para adicionar ao seu radar:',
+      'Selecione uma área de interesse para adicionar ao seu radar.\n\n' +
+        `${AREA_LABELS.QUALQUER} recebe todos os concursos, inclusive os que a banca publica sem informar o cargo.`,
       teclado,
     );
   }
@@ -169,21 +167,21 @@ export class TelegramBotUpdate {
 
     await ctx.answerCbQuery();
 
-    const region = (code: string, label = code) =>
+    const region = (code: string) =>
       Markup.button.callback(
-        label,
+        code === NATIONWIDE ? '🇧🇷 Nacional' : code,
         callbackData.pickRegion(selectedArea, code),
       );
+    // Every state is offered: a subscriber from a state left out could only pick Nacional.
+    const states = REGIONS.filter((code) => code !== NATIONWIDE);
     const regionKeyboard = Markup.inlineKeyboard([
-      [region('BR', '🇧🇷 Nacional'), region('SP')],
-      [region('RJ'), region('MG')],
-      [region('RS'), region('PR')],
-      [region('BA'), region('DF')],
-      [region('CE'), region('GO')],
+      [region(NATIONWIDE)],
+      ...inRowsOf(states, STATES_PER_ROW).map((row) => row.map(region)),
     ]);
 
     await ctx.reply(
-      `Área *${selectedArea}* selecionada. Agora escolha a região:`,
+      `Área *${areaLabel(selectedArea)}* selecionada. Agora escolha a região. ` +
+        `*Nacional* recebe os concursos de todos os estados.`,
       {
         parse_mode: 'Markdown',
         reply_markup: regionKeyboard.reply_markup,
@@ -199,12 +197,19 @@ export class TelegramBotUpdate {
     if (!area || !region) return;
 
     try {
-      await this.addPreferenceUseCase.execute(telegramId, area, region);
+      const { subscriptionActive } = await this.addPreferenceUseCase.execute(
+        telegramId,
+        area,
+        region,
+      );
 
-      const regionLabel = region === 'BR' ? 'Nacional' : region;
       await ctx.answerCbQuery('Preferência adicionada!');
+      // Promising alerts to someone who has not subscribed would be a promise the bot breaks.
       await ctx.editMessageText(
-        `✅ Adicionado: *${area}* — *${regionLabel}*\n\nSempre que um edital dessa área e região aparecer, eu te aviso.`,
+        `✅ Adicionado: *${areaLabel(area)}* — *${regionLabel(region)}*\n\n` +
+          (subscriptionActive
+            ? 'Sempre que aparecer um edital para esse perfil, eu te aviso.'
+            : 'Os alertas começam quando sua assinatura estiver ativa: use /assinar.'),
         { parse_mode: 'Markdown' },
       );
     } catch (error) {
@@ -233,7 +238,7 @@ export class TelegramBotUpdate {
     const buttons = preferencias.map((pref) => {
       return [
         Markup.button.callback(
-          `Remover ${pref.area} — ${pref.region}`,
+          `Remover ${areaLabel(pref.area)} — ${regionLabel(pref.region)}`,
           callbackData.removePreference(pref.area, pref.region),
         ),
       ];
@@ -267,7 +272,7 @@ export class TelegramBotUpdate {
 
       // Edita a mensagem original ou manda uma nova
       await ctx.editMessageText(
-        `✅ ${areaToRemove} — ${regionToRemove} foi removida do seu radar.`,
+        `✅ ${areaLabel(areaToRemove)} — ${regionLabel(regionToRemove)} foi removida do seu radar.`,
         { parse_mode: 'Markdown' },
       );
     } catch (error) {
@@ -282,13 +287,14 @@ export class TelegramBotUpdate {
     if (!telegramId) return;
 
     try {
-      // Cria uma sessão de checkout no Stripe
+      // Unless pages of its own are configured, Stripe sends the user back to this chat.
+      const backToBot = `https://t.me/${ctx.botInfo.username}`;
       const session = await this.stripe.checkout.sessions.create(
         buildCheckoutSessionParams({
           telegramId,
           priceId: this.config.stripe.priceId,
-          successUrl: this.config.stripe.successUrl,
-          cancelUrl: this.config.stripe.cancelUrl,
+          successUrl: this.config.stripe.successUrl ?? backToBot,
+          cancelUrl: this.config.stripe.cancelUrl ?? backToBot,
         }),
       );
 
@@ -321,8 +327,10 @@ export class TelegramBotUpdate {
       ]),
     );
 
+    // Matching keeps a salary equal to the minimum, and one the organizer did not publish.
     await ctx.reply(
-      '💸 *Filtro de Salário*\n\nSelecione o piso salarial desejado. Só enviaremos vagas que paguem acima deste valor:',
+      '💸 *Filtro de Salário*\n\nSelecione o salário mínimo. Ele vale para todas as áreas do seu radar: ' +
+        'envio os concursos que pagam a partir desse valor e também os que não informam o salário.',
       { reply_markup: teclado.reply_markup, parse_mode: 'Markdown' },
     );
   }
@@ -341,11 +349,12 @@ export class TelegramBotUpdate {
       const textoSalario =
         valorEscolhido === 0
           ? 'Qualquer valor'
-          : `Acima de R$ ${valorEscolhido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+          : `A partir de R$ ${valorEscolhido.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
 
       await ctx.answerCbQuery('Salário atualizado!');
       await ctx.editMessageText(
-        `✅ Feito! Seu radar agora só buscará vagas com salário: *${textoSalario}*`,
+        `✅ Feito! Salário mínimo do seu radar: *${textoSalario}*\n\n` +
+          'Concursos que não informam o salário continuam chegando.',
         { parse_mode: 'Markdown' },
       );
     } catch (error) {
