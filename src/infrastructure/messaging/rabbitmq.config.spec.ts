@@ -2,6 +2,7 @@ import {
   DEAD_LETTER_QUEUE,
   assertTopology,
   retryQueueName,
+  vacancyClientOptions,
   vacancyQueueOptions,
 } from './rabbitmq.config';
 import { RETRY_DELAYS_MS } from './retry-policy';
@@ -13,6 +14,17 @@ describe('RabbitMQ topology', () => {
       deadLetterExchange: '',
       deadLetterRoutingKey: DEAD_LETTER_QUEUE,
     });
+  });
+
+  it('publishes vacancies as persistent messages, so a broker restart does not lose them', () => {
+    expect(vacancyClientOptions('amqp://rabbit:5672', 'concursos.new')).toEqual(
+      {
+        urls: ['amqp://rabbit:5672'],
+        queue: 'concursos.new',
+        queueOptions: vacancyQueueOptions,
+        persistent: true,
+      },
+    );
   });
 
   it('names retry queues after the main queue and their delay', () => {

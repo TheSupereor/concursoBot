@@ -56,6 +56,15 @@ Legend: ✅ done · 🚧 in progress · 📋 planned
 
 ### What changed recently
 
+- **Closed-beta blockers fixed** (found by a readiness audit):
+  - `/areas` now offers "Qualquer área" first. A competition whose organizer does not say the role is classified OUTROS, and only that choice receives it; it was 9 of the 21 open competitions on 2026-12-03, and nobody could choose it.
+  - The bot no longer promises alerts before payment: `/start`, the area confirmation and `/status` point to `/assinar` while the subscription is inactive, and the activation message points to `/areas` or `/status`.
+  - After checkout, Stripe sends the user back to the bot's chat (`https://t.me/<bot>`) instead of the `seusite.com` placeholder. `STRIPE_SUCCESS_URL` and `STRIPE_CANCEL_URL` are optional and must be URLs.
+  - Every state can be chosen as a region (10 of 27 before), an area added after `/salario` keeps the minimum salary, and the salary texts say that salaries equal to the minimum, or not published, also pass.
+  - Vacancies are published as persistent messages, so a RabbitMQ restart no longer loses the ones waiting in the queue (they were already recorded, so they would never have been announced).
+  - Production refuses to start without `ADMIN_TELEGRAM_ID`, and any other mode warns at start-up that the dead-letter queue is not watched.
+  - The area classifier no longer tags "Juiz de Fora" as Tribunais, "Policlínica" as Policial, "escolaridade" as Educação or "Bombeiro Hidráulico" as Policial; "Defensor" now counts as Tribunais.
+  - `docker-compose.yml` publishes every port on 127.0.0.1 only, so the stack is safe to run on a server.
 - **Shadow-mode coverage report**: `npm run sources:coverage` counts the new competitions each source finds per week, from the `vacancies` table, and checks them against the closed-beta bar (at least 5 a week on average over 4 weeks). The first run's backlog of already-open competitions is left out. See [Measuring coverage in shadow mode](#measuring-coverage-in-shadow-mode).
 - **New source: IBADE**, read from the `/edital` page of its competition portal (`portal.ibade.selecao.site`). Only the "abertos" tab (open for registration) is read; the ongoing, finished, future and suspended tabs are ignored. Each card gives the process type and number, the organization and the notice link. The deadline is published only in the notice PDF, so it stays unknown, and the state is read only from a code suffix ("CREF22/ES") or "Estado de ...". This completes the list of organizers planned in ADR 0015.
 - **New source: Instituto Consulplan**, read from its single `/Concursos` page (the site's `/api/` is disallowed in `robots.txt` and never touched). Only the "Inscrições abertas / Novos" section is read; the ongoing and finished sections on the same page are ignored. The state comes from the "/UF" suffix of the organization ("Câmara Municipal de Unaí/MG"). No deadline, role or salary is published, so a competition is announced when it first appears in that section.
@@ -140,7 +149,7 @@ npm ci
 npm run start:dev
 ```
 
-This local stack runs the app in development mode. The image itself defaults to production, which refuses the default RabbitMQ credentials and requires explicit Stripe redirect URLs.
+This local stack runs the app in development mode. The image itself defaults to production, which refuses the default RabbitMQ credentials and requires `ADMIN_TELEGRAM_ID`. Every port is published on 127.0.0.1 only; to receive Stripe webhooks from the internet, put a reverse proxy with HTTPS in front of port 3000.
 
 Useful commands:
 

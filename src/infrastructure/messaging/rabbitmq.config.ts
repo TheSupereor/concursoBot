@@ -1,3 +1,4 @@
+import { RmqOptions } from '@nestjs/microservices';
 import * as amqp from 'amqplib';
 import { RETRY_DELAYS_MS } from './retry-policy';
 
@@ -16,6 +17,21 @@ export const vacancyQueueOptions = {
   deadLetterExchange: '',
   deadLetterRoutingKey: DEAD_LETTER_QUEUE,
 } as const;
+
+/**
+ * Options of the client that publishes vacancies. Messages must be persistent: a durable queue
+ * survives a broker restart, but only persistent messages survive with it. A vacancy is recorded
+ * as announced once it is published, so a message lost in a restart would never be sent.
+ */
+export const vacancyClientOptions = (
+  url: string,
+  queue: string,
+): NonNullable<RmqOptions['options']> => ({
+  urls: [url],
+  queue,
+  queueOptions: vacancyQueueOptions,
+  persistent: true,
+});
 
 /** Name of the TTL queue that holds a message for `delayMs` before it returns to the main queue. */
 export const retryQueueName = (mainQueue: string, delayMs: number): string =>

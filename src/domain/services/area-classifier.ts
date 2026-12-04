@@ -18,6 +18,10 @@ export interface ClassifiableVacancy {
  * Keywords per area, written without accents and in lower case (the text is normalized the
  * same way). Each one is a whole-word regular expression: matching raw substrings is what made
  * the first classifier tag almost every vacancy as IT, because "ti" is inside countless words.
+ * A stem left open at the end has the same problem one level up: /\bpolic/ matched
+ * "Policlínica". So a stem that also starts other common words lists its endings, and names
+ * that only look like a role are excluded ("Juiz de Fora" is a city, a "bombeiro hidráulico"
+ * is a plumber).
  *
  * The order is also the tie-break order.
  */
@@ -28,9 +32,9 @@ const KEYWORDS: readonly (readonly [
   [
     'POLICIAL',
     [
-      /\bpolic/,
+      /\bpolici(a|as|al|ais)\b/,
       /\bguarda (civil|municipal)\b/,
-      /\bbombeiro/,
+      /\bbombeiros?\b(?! hidraulic)/,
       /\bdelegado/,
       /\bagente penitenciario/,
       /\bagente de seguranca/,
@@ -46,8 +50,8 @@ const KEYWORDS: readonly (readonly [
       /\bjudiciari/,
       /\boficial de justica\b/,
       /\bministerio publico\b/,
-      /\bdefensoria/,
-      /\bjuiz/,
+      /\bdefensor(ia|a|es|as)?\b/,
+      /\bjuiz(a|as|es|ado|ados)?\b(?! de fora\b)/,
       /\bpromotor/,
       /\bprocurador/,
       /\b(trt|trf|tre|tj)\b/,
@@ -98,7 +102,7 @@ const KEYWORDS: readonly (readonly [
       /\bdocente/,
       /\bpedagog/,
       /\beducacao\b/,
-      /\bescola/,
+      /\bescola(s|r|res)?\b/,
       /\bmagisterio\b/,
       /\borientador educacional\b/,
       /\beducador/,

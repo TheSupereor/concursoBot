@@ -43,6 +43,20 @@ describe('DlqMonitorService', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
+  it('warns at start-up when there is no admin chat, since nothing will be watched', () => {
+    monitor(null).onApplicationBootstrap();
+
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('ADMIN_TELEGRAM_ID'),
+    );
+  });
+
+  it('starts quietly when an admin chat is set', () => {
+    monitor().onApplicationBootstrap();
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('is opt-in: without an admin chat it does not even look at the queue', async () => {
     await monitor(null).checkDlq();
 

@@ -24,6 +24,7 @@ import { callbackPattern, SALARY_OPTIONS } from './callback-data';
 import { TelegramBotUpdate } from './telegram-bot.update';
 
 interface FakeContext {
+  botInfo: { username: string };
   from?: { id: number; first_name: string };
   match?: RegExpExecArray;
   reply: jest.Mock;
@@ -34,6 +35,7 @@ interface FakeContext {
 const fakeContext = (
   options: { id?: number | null; firstName?: string; match?: string[] } = {},
 ): FakeContext => ({
+  botInfo: { username: 'radar_teste_bot' },
   from:
     options.id === null
       ? undefined
@@ -69,17 +71,26 @@ describe('TelegramBotUpdate handlers', () => {
   let searchByTelegramId: jest.Mock;
   let createCheckout: jest.Mock;
   let error: jest.SpyInstance;
+  let config: { stripe: { successUrl?: string; cancelUrl?: string } };
   let bot: TelegramBotUpdate;
 
   beforeEach(() => {
     error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
     signUp = { execute: jest.fn().mockResolvedValue(undefined) };
-    addPreference = { execute: jest.fn().mockResolvedValue(undefined) };
+    addPreference = {
+      execute: jest.fn().mockResolvedValue({ subscriptionActive: true }),
+    };
     removePreference = { execute: jest.fn().mockResolvedValue(undefined) };
     defineSalary = { execute: jest.fn().mockResolvedValue(undefined) };
     getStatus = { execute: jest.fn() };
     searchByTelegramId = jest.fn();
     createCheckout = jest.fn().mockResolvedValue({ url: 'https://pay.test/s' });
+    config = {
+      stripe: {
+        successUrl: 'https://example.test/ok',
+        cancelUrl: 'https://example.test/cancel',
+      },
+    };
 
     bot = new TelegramBotUpdate(
       signUp as unknown as SignUpSubscriberUseCase,
@@ -91,10 +102,8 @@ describe('TelegramBotUpdate handlers', () => {
       { checkout: { sessions: { create: createCheckout } } } as never,
       {
         scraper: { enabledSources: ['cebraspe'] },
-        stripe: {
-          priceId: 'price_1',
-          successUrl: 'https://example.test/ok',
-          cancelUrl: 'https://example.test/cancel',
+        get stripe() {
+          return { priceId: 'price_1', ...config.stripe };
         },
       } as unknown as AppConfig,
     );
@@ -122,6 +131,15 @@ describe('TelegramBotUpdate handlers', () => {
 
       expect(textOf(ctx.reply)).toContain('principais bancas');
       expect(textOf(ctx.reply)).toContain('/fontes');
+    });
+
+    it('says alerts need an active subscription and how to get one', async () => {
+      const ctx = fakeContext();
+
+      await bot.onStart(asContext(ctx));
+
+      expect(textOf(ctx.reply)).toContain('/assinar');
+      expect(textOf(ctx.reply)).toContain('Qualquer área');
     });
 
     it('apologises instead of crashing when something fails', async () => {
@@ -188,8 +206,10 @@ describe('TelegramBotUpdate handlers', () => {
 
       const text = textOf(ctx.reply);
       expect(text).toContain('Ativa');
-      expect(text).toContain('TI');
+      expect(text).toContain('T.I.');
+      expect(text).toContain('Saúde');
       expect(text).toContain('Nacional');
+      expect(text).not.toContain('/assinar');
       expect(text).toContain('R$ 5.000+');
       expect(text).toContain('qualquer salário');
       expect(text).toContain('2/5');
@@ -203,6 +223,7 @@ describe('TelegramBotUpdate handlers', () => {
 
       expect(textOf(ctx.reply)).toContain('Inativa');
       expect(textOf(ctx.reply)).toContain('Nenhuma área');
+      expect(textOf(ctx.reply)).toContain('/assinar');
     });
 
     it('apologises when the status cannot be loaded', async () => {
@@ -222,10 +243,19 @@ describe('TelegramBotUpdate handlers', () => {
       await bot.onFilters(asContext(ctx));
 
       const buttons = callbackButtons(ctx);
-      expect(buttons.length).toBeGreaterThanOrEqual(5);
+      expect(buttons).toHaveLength(AREAS.length);
       for (const data of buttons) {
         expect(callbackPattern.addArea.test(data)).toBe(true);
       }
+    });
+
+    it('offers "any area" first: it is the only way to get competitions with no known role', async () => {
+      const ctx = fakeContext();
+
+      await bot.onFilters(asContext(ctx));
+
+      expect(callbackButtons(ctx)[0]).toBe('add_area_QUALQUER');
+      expect(textOf(ctx.reply)).toContain('Qualquer área');
     });
 
     it('asks for the region after an area is chosen, with data the bot accepts back', async () => {
@@ -235,10 +265,20 @@ describe('TelegramBotUpdate handlers', () => {
 
       expect(ctx.answerCbQuery).toHaveBeenCalled();
       const buttons = callbackButtons(ctx);
-      expect(buttons).toContain('pick_region:TI:BR');
       for (const data of buttons) {
         expect(callbackPattern.pickRegion.test(data)).toBe(true);
       }
+    });
+
+    it('offers the whole country first and then every state', async () => {
+      const ctx = fakeContext({ match: ['add_area_QUALQUER', 'QUALQUER'] });
+
+      await bot.onSelectedArea(asContext(ctx));
+
+      expect(callbackButtons(ctx)).toEqual(
+        REGIONS.map((region) => `pick_region:QUALQUER:${region}`),
+      );
+      expect(textOf(ctx.reply)).toContain('Qualquer área');
     });
   });
 
@@ -250,6 +290,19 @@ describe('TelegramBotUpdate handlers', () => {
 
       expect(addPreference.execute).toHaveBeenCalledWith('42', 'TI', 'BR');
       expect(textOf(ctx.editMessageText)).toContain('Nacional');
+      expect(textOf(ctx.editMessageText)).toContain('eu te aviso');
+    });
+
+    it('does not promise alerts before the subscription is active', async () => {
+      addPreference.execute.mockResolvedValue({ subscriptionActive: false });
+      const ctx = fakeContext({ match: ['x', 'QUALQUER', 'SP'] });
+
+      await bot.onRegionSelected(asContext(ctx));
+
+      const text = textOf(ctx.editMessageText);
+      expect(text).toContain('Qualquer área');
+      expect(text).toContain('/assinar');
+      expect(text).not.toContain('eu te aviso');
     });
 
     it('shows a state by its code', async () => {
@@ -337,7 +390,7 @@ describe('TelegramBotUpdate handlers', () => {
       await bot.onAreaRemovida(asContext(ctx));
 
       expect(removePreference.execute).toHaveBeenCalledWith('42', 'TI', 'SP');
-      expect(textOf(ctx.editMessageText)).toContain('TI — SP');
+      expect(textOf(ctx.editMessageText)).toContain('T.I. — SP');
     });
 
     it('explains a failure to remove', async () => {
@@ -368,7 +421,22 @@ describe('TelegramBotUpdate handlers', () => {
       expect(params.client_reference_id).toBe('42');
       expect(params.line_items).toEqual([{ price: 'price_1', quantity: 1 }]);
       expect(params.success_url).toBe('https://example.test/ok');
+      expect(params.cancel_url).toBe('https://example.test/cancel');
       expect(textOf(ctx.reply)).toContain('https://pay.test/s');
+    });
+
+    it('sends the user back to this chat when no redirect page is configured', async () => {
+      config.stripe = {};
+      const ctx = fakeContext();
+
+      await bot.onAssinar(asContext(ctx));
+
+      const params = createCheckout.mock.calls[0]?.[0] as Record<
+        string,
+        unknown
+      >;
+      expect(params.success_url).toBe('https://t.me/radar_teste_bot');
+      expect(params.cancel_url).toBe('https://t.me/radar_teste_bot');
     });
 
     it('apologises, without a link, when Stripe fails', async () => {
@@ -402,7 +470,9 @@ describe('TelegramBotUpdate handlers', () => {
 
       expect(defineSalary.execute).toHaveBeenCalledWith('42', 5000);
       const text = textOf(ctx.editMessageText);
-      expect(text).toContain('R$ 5.000,00');
+      expect(text).toContain('A partir de R$ 5.000,00');
+      // Matching keeps an unpublished salary, so the reply must not promise otherwise.
+      expect(text).toContain('não informam o salário');
       // Legacy Markdown bold uses a single asterisk; a double one is not valid markup.
       expect(text).not.toContain('**');
     });
@@ -434,25 +504,5 @@ describe('TelegramBotUpdate handlers', () => {
 
       expect(defineSalary.execute).not.toHaveBeenCalled();
     });
-  });
-
-  it('offers every region the keyboard promises as a valid one', () => {
-    // The region keyboard lists states by hand; each must be a real region.
-    const offered = [
-      'BR',
-      'SP',
-      'RJ',
-      'MG',
-      'RS',
-      'PR',
-      'BA',
-      'DF',
-      'CE',
-      'GO',
-    ];
-    for (const region of offered) {
-      expect(REGIONS).toContain(region);
-    }
-    expect(AREAS.length).toBeGreaterThan(0);
   });
 });

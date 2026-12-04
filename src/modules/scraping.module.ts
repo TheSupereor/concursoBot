@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { IngestVacanciesUseCase } from '../application/use-cases/ingest-vacancies.use-case';
-import { vacancyQueueOptions } from '../infrastructure/messaging/rabbitmq.config';
+import { vacancyClientOptions } from '../infrastructure/messaging/rabbitmq.config';
 import { RabbitMqVacancyPublisher } from '../infrastructure/messaging/rabbitmq-vacancy.publisher';
 import { createVacancySources } from '../infrastructure/scraper/vacancy-sources.factory';
 import { VacancyIngestionScheduler } from '../infrastructure/scraper/vacancy-ingestion.scheduler';
@@ -27,11 +27,10 @@ import { PersistenceModule } from './persistence.module';
         inject: [APP_CONFIG],
         useFactory: (config: AppConfig) => ({
           transport: Transport.RMQ,
-          options: {
-            urls: [config.rabbitmq.url],
-            queue: config.rabbitmq.queue,
-            queueOptions: vacancyQueueOptions,
-          },
+          options: vacancyClientOptions(
+            config.rabbitmq.url,
+            config.rabbitmq.queue,
+          ),
         }),
       },
     ]),

@@ -3,6 +3,11 @@
 #   docker compose up mysql rabbitmq -> only the dependencies (run the app with `npm run start:dev`)
 # The app needs real Telegram/Stripe values in .env (copy .env.example). Dev credentials below are
 # for local use only and must never be reused elsewhere.
+#
+# Every port is published on 127.0.0.1 only. Published ports skip the host firewall (Docker
+# writes its own rules), so on a server '3306:3306' would put MySQL, Adminer and RabbitMQ, with
+# the credentials below, on the internet. To receive Stripe webhooks from outside, put a reverse
+# proxy with HTTPS in front of the app port.
 
 services:
   mysql:
@@ -15,7 +20,7 @@ services:
       MYSQL_USER: user_concursos
       MYSQL_PASSWORD: user_password
     ports:
-      - '3306:3306'
+      - '127.0.0.1:3306:3306'
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -38,7 +43,7 @@ services:
     container_name: concursos-adminer
     restart: unless-stopped
     ports:
-      - '8080:8080'
+      - '127.0.0.1:8080:8080'
     depends_on:
       mysql:
         condition: service_healthy
@@ -48,8 +53,8 @@ services:
     container_name: concursos-rabbitmq
     restart: unless-stopped
     ports:
-      - '5672:5672' # AMQP
-      - '15672:15672' # Management UI (guest / guest)
+      - '127.0.0.1:5672:5672' # AMQP
+      - '127.0.0.1:15672:15672' # Management UI (guest / guest)
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -70,7 +75,7 @@ services:
     environment:
       # This stack is for local development, so the app runs in development mode. The image
       # itself defaults to production, which refuses the guest RabbitMQ credentials used below
-      # and requires explicit Stripe redirect URLs.
+      # and requires ADMIN_TELEGRAM_ID.
       NODE_ENV: development
       # Inside the compose network, services are reached by name, not localhost.
       DB_HOST: mysql
@@ -82,7 +87,7 @@ services:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
       RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     depends_on:
       mysql:
         condition: service_healthy

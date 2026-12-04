@@ -51,6 +51,29 @@ describe('preference use cases', () => {
       expect(repository.save).not.toHaveBeenCalled();
     });
 
+    it('keeps the minimum salary already chosen for an area added later', async () => {
+      await useCase().execute('42', 'TI', 'SP');
+      await new DefineSalaryUseCase(repository).execute('42', 5000);
+
+      await useCase().execute('42', 'SAUDE', 'BR');
+
+      const added = subscriber!
+        .getPreferences()
+        .find((pref) => pref.area === 'SAUDE');
+      expect(added?.minimumSalary.value).toBe(5000);
+    });
+
+    it('says whether alerts already reach the subscriber', async () => {
+      await expect(useCase().execute('42', 'TI')).resolves.toEqual({
+        subscriptionActive: true,
+      });
+
+      subscriber = new Subscriber('42', false);
+      await expect(useCase().execute('42', 'TI')).resolves.toEqual({
+        subscriptionActive: false,
+      });
+    });
+
     it('rejects a duplicate area and region', async () => {
       await useCase().execute('42', 'TI', 'SP');
 

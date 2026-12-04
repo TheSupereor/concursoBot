@@ -18,9 +18,8 @@
 - `MysqlSubscriberRepository.save()` — implementado com cascade + orphanedRowAction: 'delete'
 - `MysqlSubscriberRepository.searchByTelegramId()` — implementado
 - `CancelSubscriptionUseCase` — notificação ao usuário adicionada via sendCustomAlert
-- `pciConcursosScrapper.ts` — publica na fila via ClientProxy; deduplicação por hash em memória
 - `VacancyConsumer` — campo names padronizados para inglês (job, region, salary)
-- `SubscriberOrmEntity` — orphanedRowAction: 'delete' adicionado para remover preferências órfãs
+- `PreferenceOrmEntity` — orphanedRowAction: 'delete' remove preferências órfãs
 - Seleção de região no bot — fluxo de dois passos: área → região → confirmação
 - `NotifySubscriberUseCase.spec.ts` — atualizado com mock de INotificationLogRepository e teste de idempotência
 
@@ -29,14 +28,16 @@
 - `GetSubscriberStatusUseCase` — retorna DTO estruturado com status do subscriber
 - `.env.example` — documentadas as variáveis `RABBITMQ_MANAGEMENT_URL`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `ADMIN_TELEGRAM_ID`
 
+- Bloqueios do beta fechado (auditoria de 2026-12-03): botão "Qualquer área", onboarding que aponta /assinar, checkout volta para o chat do bot, todos os estados na escolha de região, salário mínimo herdado por área nova, mensagens persistentes no RabbitMQ, `ADMIN_TELEGRAM_ID` obrigatório em produção, classificador sem os falsos positivos "Juiz de Fora", "Policlínica", "escolaridade" e "Bombeiro Hidráulico", portas do compose só em 127.0.0.1
+
 ## Incompleto / TODOs
 
-- Desabilitar `synchronize: true` e criar migrations TypeORM para produção (ADR 002)
-- `test/app.e2e-spec.ts` — erro de importação do supertest (pré-existente, não crítico)
+- Cancelar pelo bot: precisa guardar o cliente e a assinatura do Stripe (hoje o cancelamento é pelo painel do Stripe)
+- Antes de clientes pagantes (M3): assinatura do Stripe ligada ao assinante (pagamento duplo, `past_due`), política de privacidade e termos, `/export` e `/delete_me`, retenção de `notification_logs`, IDs do Telegram fora dos logs, `/health`, desligamento gracioso, backup testado, guia de deploy e runbook, retry que respeite o `retry_after` do Telegram, `/ajuda` com canal de suporte
 
 ## Próximos passos sugeridos
 
-1. Desabilitar `synchronize: true` antes do primeiro deploy em produção
+1. Definir `ADMIN_TELEGRAM_ID` no `.env` para receber o alerta de DLQ
 2. Modo sombra (issue #38): deixar o app rodando 4 semanas com todas as fontes e nenhum assinante ativo, e rodar `npm run sources:coverage` toda semana; a barra do beta fechado é média ≥ 5 concursos novos por semana e o workflow "Scraper health" passando
 3. Health check endpoint (`GET /health`)
 4. Modo pausa de notificações (`/pausar`)
